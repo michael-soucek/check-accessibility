@@ -1,0 +1,29 @@
+# Caddy: the HTTPS front door. {$DOMAIN} comes from the .env file.
+# Naming the domain is all it takes: Caddy fetches and renews the HTTPS
+# certificate itself and redirects http:// to https://.
+
+{$DOMAIN} {
+	encode zstd gzip
+
+	# Visitors only ever send a small JSON body ({ url, version, level }).
+	# Refuse anything bigger before it reaches the app.
+	request_body {
+		max_size 16KB
+	}
+
+	header {
+		# Always use HTTPS for this site from now on.
+		Strict-Transport-Security "max-age=31536000"
+		# Don't let browsers guess file types (stops some script tricks).
+		X-Content-Type-Options "nosniff"
+		# Don't leak full URLs (which contain scan ids) to other sites.
+		Referrer-Policy "strict-origin-when-cross-origin"
+		# We never need these browser features.
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		# No other site may put ours in a frame (stops clickjacking).
+		Content-Security-Policy "frame-ancestors 'none'"
+		-Server
+	}
+
+	reverse_proxy app:3000
+}

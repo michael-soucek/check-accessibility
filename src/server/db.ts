@@ -1,0 +1,70 @@
+// The database: one SQLite file at data/app.db.
+//
+// Why SQLite and not Postgres? Everything (website + scanner) runs on ONE
+// server, so we don't need a database server that several machines talk to
+// over the network. SQLite is a library that stores the whole database in a
+// single file: nothing to install, nothing to run, no password, and it's
+// built into Node.js (node:sqlite). It is fast and safe for this size:
+// it handles many readers and one writer at a time, and we write rarely
+// (a few updates per scan).
+//
+// If we ever need several scanner machines, the same tables move to Postgres
+// almost unchanged. That's the "how would you scale it" interview answer.
+
+import { DatabaseSync } from "node:sqlite";
+import { mkdirSync } from "node:fs";
+import path from "node:path";
+
+const FILE = process.env.DB_PATH ?? path.join(process.cwd(), "data", "app.db");
+
+function open(): DatabaseSync {
+  if (FILE !== ":memory:") mkdirSync(path.dirname(FILE), { recursive: true });
+  const db = new DatabaseSync(FILE);
+  db.exec(`
+    -- If the file is briefly locked by another process, wait up to 5 s
+    -- instead of failing. Must come first: the next line needs a lock.
+    PRAGMA busy_timeout = 5000;
+    -- WAL ("write-ahead log") lets the website read while a scan writes.
+    PRAGMA journal_mode = WAL;
+
+    -- One row per scan. This is the job queue AND the history.
+    CREATE TABLE IF NOT EXISTS scans (
+      id          TEXT PRIMARY KEY,           -- random UUID, also the URL of the results page
+      url         TEXT NOT NULL,
+      options     TEXT NOT NULL,              -- JSON: { version, level, bestPractice }
+      status      TEXT NOT NULL CHECK (status IN ('queued','running','done','error')),
+      progress    TEXT NOT NULL,              -- e.g. "Loading the page", shown to the visitor
+      error       TEXT,                       -- message for the visitor if it failed
+      attempts    INTEGER NOT NULL DEFAULT 0, -- how many times a scanner has started it
+      created_at  INTEGER NOT NULL,           -- milliseconds since 1970
+      started_at  INTEGER,
+      finished_at INTEGER
+    );
+    -- The queue query asks "oldest queued scan?"; this index answers it instantly.
+    CREATE INDEX IF NOT EXISTS scans_queue ON scans (status, created_at);
+
+    -- One row per scan request, for the rate limit. We store a hash of the
+    -- IP address, not the address itself (less personal data kept).
+    CREATE TABLE IF NOT EXISTS rate_hits (
+      ip_hash TEXT NOT NULL,
+      at      INTEGER NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS rate_hits_ip ON rate_hits (ip_hash, at);
+    CREATE INDEX IF NOT EXISTS rate_hits_at ON rate_hits (at);
+  `);
+  return db;
+}
+
+// One connection for the whole process, opened LAZILY on first use.
+// Opening it as soon as the file is imported broke "next build": the build
+// imports every route in 7 parallel processes, which all tried to create the
+// tables at once and locked each other out. Builds never need the database.
+// (Kept on globalThis so hot reloading in development doesn't reopen it.)
+const g = globalThis as unknown as { __db?: DatabaseSync };
+export const db = (): DatabaseSync => (g.__db ??= open());
+
+/** Prepare SQL statements once, on first use (same reason as above). */
+export function statements<T>(make: (d: DatabaseSync) => T): () => T {
+  let cached: T | undefined;
+  return () => (cached ??= make(db()));
+}

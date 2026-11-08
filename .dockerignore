@@ -1,0 +1,10 @@
+# Files that never go into the image (rebuilt inside, private, or junk).
+node_modules
+.next
+data
+output
+.git
+.env
+*.tsbuildinfo
+next-env.d.ts
+.DS_Store

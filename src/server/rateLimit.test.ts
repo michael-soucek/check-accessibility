@@ -16,7 +16,14 @@ describe("rateLimit", () => {
     expect(rateLimit("198.51.100.1", 5)).toBe(0);
     expect(rateLimit("198.51.100.2", 5)).toBe(0);
   });
-  it("reads the first x-forwarded-for address", () => {
-    expect(clientIp(new Headers({ "x-forwarded-for": "1.2.3.4, 10.0.0.1" }))).toBe("1.2.3.4");
+  it("uses the address our proxy added, not one the visitor typed", () => {
+    // A visitor can send a fake "x-forwarded-for: 1.2.3.4"; Caddy appends the real one last.
+    expect(clientIp(new Headers({ "x-forwarded-for": "1.2.3.4, 198.51.100.9" }))).toBe("198.51.100.9");
+    expect(clientIp(new Headers({ "x-forwarded-for": "198.51.100.9" }))).toBe("198.51.100.9");
+  });
+  it("survives restarts because hits are in the database", async () => {
+    const { db } = await import("./db");
+    const row = db().prepare("SELECT COUNT(*) AS n FROM rate_hits").get() as { n: number };
+    expect(Number(row.n)).toBeGreaterThan(0);
   });
 });

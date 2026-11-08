@@ -211,3 +211,58 @@ AA contrast level, so we used our own contrast code to pick colours that reach 7
 - **The BBC home page crashed the scan** ("Unable to capture screenshot" on the overview image).
   An optional screenshot must never fail the whole scan, so it is now best-effort with its own
   timeout.
+
+## Step 4a: SQLite job queue, ready for one free server
+
+**Hosting choice: one Oracle Cloud "Always Free" server (ARM, Ubuntu 24.04).** Free hosts that
+split the site across services (Vercel + Supabase + Cloud Run) need a database server, because
+the website and the scanner run on different machines. On one server everything is one process,
+so the only thing missing was *durability*: surviving restarts. That's what SQLite gives.
+
+**SQLite (built into Node 22 as `node:sqlite`), not Postgres.** One file (`data/app.db`), no
+database server, no password, no extra dependency. Two tables:
+- `scans`: the job queue *and* the history (status, progress, error, attempts, timestamps).
+- `rate_hits`: one row per scan request, keyed by a *hash* of the IP (we don't keep raw IPs).
+
+Reports stay as `report.json` files next to their screenshots; the database holds job state.
+Scaling story: with several scanner machines, the same tables move to Postgres almost unchanged.
+
+**Queue behaviour:**
+- **Claiming a job is one SQL statement** (`UPDATE … WHERE id = (SELECT oldest queued) RETURNING *`),
+  so two scanners can never take the same job.
+- **On boot** (`src/instrumentation.ts`), scans left `running` by a crash go back in the queue and
+  start without waiting for a visitor. Each has an `attempts` count: a page that kills the
+  server twice is marked failed instead of crashing it forever ("poison message").
+- **Clean-up** deletes reports older than 30 days every 6 hours, so the disk can't fill up.
+- **Prepared statements with `?` placeholders**: values are never pasted into SQL, so no SQL
+  injection.
+
+**Rate limit fix:** behind Caddy, the *last* `x-forwarded-for` address is the real one. The
+first can be typed by the visitor to dodge the limit.
+
+**Deployment (`Dockerfile`, `compose.yaml`, `deploy/`):**
+- **Docker image** from Microsoft's official Playwright image, which has Chromium for ARM.
+  Playwright is pinned to the exact same version (1.65.0).
+- **The build runs typecheck, tests, then the build.** A failing test stops the deploy and the
+  old version keeps running.
+- **The app runs as a non-root user.**
+- **Caddy** in front gets HTTPS certificates automatically, adds security headers (HSTS,
+  nosniff, no framing), and caps request size. The app itself is not reachable from outside.
+- **Egress firewall** (`deploy/egress-firewall.sh`, applied at every boot): the kernel blocks the
+  app container from connecting to any private address. This closes the DNS-rebinding gap that
+  `safeUrl.ts` alone can't. The app uses public DNS (1.1.1.1), because Oracle's internal DNS
+  is on a blocked address.
+- **`deploy/push.sh`** copies the code over SSH (rsync) and rebuilds. No GitHub needed.
+- Free domain until we buy one: `<ip-with-dashes>.sslip.io` resolves to the server and gets a
+  real certificate.
+
+**Bugs found while building this (interview-worthy):**
+- **`next build` failed with "database is locked".** The build loads every route in 7 parallel
+  processes, and each one opened the database and created tables at import time. Fix: open
+  the database lazily on first use, so builds never touch it.
+- **`next build` couldn't load TypeScript 7** (the new native compiler). Fix: Next's built-in
+  type check is off; `tsc` runs separately before every build.
+- **My first crash test was invalid.** `kill -9` hit `npx`, not the real `next-server` child, so
+  the "restarted" server failed with port-in-use and the old one finished the scans. The clue was
+  `attempts = 1` on scans that should have been retried. Re-run killing the process that owns
+  the port: the 2 interrupted scans finished with `attempts = 2`.

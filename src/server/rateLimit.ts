@@ -2,28 +2,44 @@
 // scans in a time window. Scans are expensive (a whole browser each), and
 // without a limit one script could keep our server busy for everyone.
 //
-// "Sliding window": we remember the time of each recent scan per IP and
-// count how many fall inside the last WINDOW_MS.
+// "Sliding window": we record the time of each scan request and count how
+// many from this visitor fall inside the last WINDOW_MS.
+//
+// Stored in SQLite (not memory) so a restart doesn't reset everyone's limit.
+// We store a hash of the IP, not the IP: we only need to tell visitors
+// apart, not know who they are.
+
+import { createHash } from "node:crypto";
+import { statements } from "./db";
 
 const WINDOW_MS = 10 * 60 * 1000; // 10 minutes
 const MAX_PER_WINDOW = 10;
 
-const g = globalThis as unknown as { __hits?: Map<string, number[]> };
-const hits = (g.__hits ??= new Map());
+const sql = statements((db) => ({
+  prune: db.prepare(`DELETE FROM rate_hits WHERE at <= ?`),
+  recent: db.prepare(`SELECT COUNT(*) AS n, MIN(at) AS oldest FROM rate_hits WHERE ip_hash = ? AND at > ?`),
+  add: db.prepare(`INSERT INTO rate_hits (ip_hash, at) VALUES (?, ?)`),
+}));
+
+const hashIp = (ip: string) => createHash("sha256").update(`a11y-rate:${ip}`).digest("hex").slice(0, 32);
 
 /** Returns 0 if allowed (and records the hit), else seconds until the next slot frees up. */
 export function rateLimit(ip: string, now = Date.now()): number {
-  const recent = (hits.get(ip) ?? []).filter((t: number) => now - t < WINDOW_MS);
-  if (recent.length >= MAX_PER_WINDOW) {
-    hits.set(ip, recent);
-    return Math.ceil((recent[0] + WINDOW_MS - now) / 1000);
-  }
-  recent.push(now);
-  hits.set(ip, recent);
+  const since = now - WINDOW_MS;
+  sql().prune.run(since); // old hits are useless; keep the table tiny
+  const key = hashIp(ip);
+  const { n, oldest } = sql().recent.get(key, since) as { n: number; oldest: number | null };
+  if (Number(n) >= MAX_PER_WINDOW) return Math.ceil((Number(oldest) + WINDOW_MS - now) / 1000);
+  sql().add.run(key, now);
   return 0;
 }
 
-/** The visitor's IP. Behind a host like Vercel or Fly, the real IP is the first in x-forwarded-for. */
+/**
+ * The visitor's IP. On our server, Caddy (the HTTPS front door) sets
+ * x-forwarded-for. Its LAST entry is the one Caddy saw; earlier entries
+ * could be typed by the visitor to dodge the limit, so we don't trust them.
+ */
 export function clientIp(headers: Headers): string {
-  return headers.get("x-forwarded-for")?.split(",")[0].trim() || headers.get("x-real-ip") || "unknown";
+  const forwarded = headers.get("x-forwarded-for")?.split(",").map((s) => s.trim()).filter(Boolean);
+  return forwarded?.at(-1) || headers.get("x-real-ip") || "unknown";
 }

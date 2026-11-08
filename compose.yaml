@@ -1,0 +1,50 @@
+# Docker Compose: the two containers that make up the live site, and how
+# they connect. Start everything with:  docker compose up -d --build
+#
+#   visitor ──HTTPS──▶ caddy (ports 80/443) ──▶ app (port 3000, not public)
+#
+# - caddy: the front door. Gets a free HTTPS certificate from Let's Encrypt
+#   automatically and renews it, adds security headers, passes requests on.
+# - app:   our Next.js site + scanner + SQLite. Not reachable from outside.
+
+services:
+  app:
+    build: .
+    restart: unless-stopped # come back after a crash or a server reboot
+    init: true # reaps leftover Chromium processes
+    shm_size: 1gb # Chromium needs more shared memory than Docker's 64 MB default
+    volumes:
+      - app-data:/app/data # database + reports live outside the container, so they survive rebuilds
+    # Public DNS servers. Our firewall blocks the app from every private
+    # address, and Oracle's own DNS server sits on one (169.254.169.254).
+    dns: [1.1.1.1, 8.8.8.8]
+    networks:
+      web:
+        ipv4_address: 172.30.0.10 # fixed, so the firewall can single it out
+
+  caddy:
+    image: caddy:2.10
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp" # HTTP/3
+    environment:
+      DOMAIN: ${DOMAIN:?Set DOMAIN in the .env file}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data # certificates
+      - caddy-config:/config
+    networks: [web]
+    depends_on: [app]
+
+networks:
+  web:
+    ipam:
+      config:
+        - subnet: 172.30.0.0/24
+
+volumes:
+  app-data:
+  caddy-data:
+  caddy-config:

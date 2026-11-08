@@ -4,3 +4,4 @@ output
 next-env.d.ts
 data/scans
 *.tsbuildinfo
+data/
