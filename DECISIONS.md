@@ -314,3 +314,13 @@ first can be typed by the visitor to dodge the limit.
 **Safety:** older pdf.js could compile code from inside a PDF (the CVE-2024-4367 security hole). pdf.js 6 removed that feature entirely, so there's nothing to switch off.
 
 **Testing:** `test/fixtures/make-pdfs.mjs` builds six small PDFs (good, untagged, partially fixed, form, form with XFA, scan-like) with Chrome and pdf-lib; each test checks the exact results and "where" text. Real-world: IRS W-9 (6 pages) checks in under 1 second in the browser. Our own `/pdf` page and the PDF report pass our checker at WCAG 2.2 AAA.
+
+### Oracle: upgraded to Pay As You Go (2026-11-08)
+
+After about 90 "Out of host capacity" answers on the free tier, the account was
+upgraded to Pay As You Go. Upgraded accounts get first pick of spare servers;
+the server itself stays inside the Always Free limits (2 of 4 ARM CPUs, 12 of
+24 GB, 50 of 200 GB disk), so the expected bill is $0. Safety net: a $1 monthly
+budget (`a11y-1-dollar-alert`) that emails when actual spend passes 1 cent or
+$1, or when the month is forecast to pass $1. Oracle checks budgets roughly
+hourly, so this catches a mistake within a day, not within a minute.
