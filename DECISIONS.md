@@ -266,3 +266,11 @@ first can be typed by the visitor to dodge the limit.
   the "restarted" server failed with port-in-use and the old one finished the scans. The clue was
   `attempts = 1` on scans that should have been retried. Re-run killing the process that owns
   the port: the 2 interrupted scans finished with `attempts = 2`.
+
+### Step 4a addendum: getting the Oracle server (2026-11-08)
+
+- **Problem:** the console said "Out of host capacity" in all three Chicago data centres. Free ARM servers are popular and Oracle hands them out as capacity frees up.
+- **Choice:** `deploy/oci-retry.sh`, using the Oracle CLI with an API signing key (`~/.oci/config`, the private key never leaves the Mac). It builds the network once (VCN, internet gateway, default route, public subnet, security list allowing only 22/80/443), then retries `instance launch` across AD-1..3 every few minutes, 2 OCPU/12 GB then 1/6, until one succeeds, and sends a Mac notification with the IP.
+- **Alternative:** clicking "Create" in the console by hand every hour, or upgrading to Pay As You Go (which gets priority capacity but needs care to stay at $0).
+- **Safety details:** it checks for an existing `a11y-server` before every round so it can never create two; it stops on errors that are not capacity (limits, permissions, bad parameters) instead of looping forever.
+- **Network in plain words:** the VCN is our private network; the internet gateway is its door; the route table says "anything not local goes out the door"; the security list is Oracle's firewall in front of the server (the iptables rules on the server are a second, inner layer).
