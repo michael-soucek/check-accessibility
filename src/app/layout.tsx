@@ -6,7 +6,7 @@ import "@/styles/report.css";
 import "@/styles/site.css";
 
 export const metadata: Metadata = {
-  title: { default: `${SITE_NAME}: free WCAG website checker`, template: `%s | ${SITE_NAME}` },
+  title: { default: `${SITE_NAME}: free WCAG website and PDF checker`, template: `%s | ${SITE_NAME}` },
   description:
     "Check any web page against WCAG 2.0, 2.1 or 2.2 at Level A, AA or AAA. See exactly where each problem is and how to fix it.",
 };
@@ -23,6 +23,16 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <Link href="/" className="brand">
               {SITE_NAME}
             </Link>
+            <nav aria-label="Checkers">
+              <ul className="nav">
+                <li>
+                  <Link href="/">Web page</Link>
+                </li>
+                <li>
+                  <Link href="/pdf">PDF</Link>
+                </li>
+              </ul>
+            </nav>
           </div>
         </header>
         <main id="main" className="site-main" tabIndex={-1}>

@@ -45,3 +45,12 @@
 .chip { display: inline-block; width: 1.1em; height: 1.1em; vertical-align: -0.2em; border: 1px solid #767676; }
 .reasons { margin: 2px 0 8px; }
 .report details summary { cursor: pointer; color: var(--link); text-decoration: underline; margin: 8px 0; }
+
+/* PDF report */
+.small { font-size: .9rem; }
+.pdf-check.st-pass, .pdf-check.st-not-applicable { border-left-color: var(--line); }
+.pdf-check.st-review, .pdf-check.st-blocked { border-left-color: var(--serious); }
+.pdf-status { margin: 0 0 6px; }
+.st-fail .pdf-status strong { color: var(--critical); }
+.manual li { margin: 8px 0; }
+.reasons, .pdf-check p { overflow-wrap: anywhere; } /* long field names, file names */

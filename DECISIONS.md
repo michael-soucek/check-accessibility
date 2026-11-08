@@ -293,3 +293,24 @@ first can be typed by the visitor to dodge the limit.
 **Checked on real pages:** W3C's deliberately inaccessible demo scores 58 (6 of 16 rules fail); W3C's fixed version of the same page scores 94. Its one failure is touch-target size, a WCAG 2.2 rule newer than the demo, so that is correct, not a false alarm.
 
 **Also fixed:** on a phone, a long page address in the report header made the page scroll sideways (it was there before this step); the header now wraps.
+
+## Step 6: the PDF checker (2026-11-08)
+
+**What:** `/pdf` on the website and `npm run pdf -- file.pdf` on the command line. Ten automated checks, each linked to its WCAG success criterion and the W3C technique (PDF1, PDF16 …) that explains the fix, plus eight things a person must check. Same score formula as web pages (step 5). Code: `src/lib/pdf/checkPdf.ts`; report: `src/components/report/PdfReport.tsx`; browser side: `src/components/PdfChecker.tsx`.
+
+**The checks:** tagged · real text, not a scan · title · viewer shows the title · language · images have alt text · tables have header cells · headings tagged (and no skipped levels) · form fields have names · long documents have bookmarks (best practice) · security settings don't lock out screen readers (PDF/UA).
+
+| Choice | Alternative | Why |
+|---|---|---|
+| Check the PDF **in the browser**; the file is never uploaded | Upload it and check on the server, like web pages | A PDF the user picks is already on their computer, so the browser is allowed to read it (unlike other websites, see step 4a). Private documents (contracts, medical letters) never leave the device, and it costs the server nothing. The same code also runs in Node for the CLI and tests. |
+| pdf.js (Mozilla, the engine inside Firefox) | veraPDF, the reference PDF/UA validator | veraPDF is excellent but is Java and runs on a server, which would undo the point above. Our checks cover the problems that matter most to screen reader users, and say which WCAG criterion each is. veraPDF's full PDF/UA rule set (Matterhorn Protocol) could be added later as an optional server check. |
+| pdf-lib for form fields only | pdf.js for everything | Found while testing: pdf.js only sees a field's tooltip if it's stored on the box on the page; it's often on the parent field (always, for radio groups). Using pdf.js alone would have reported labelled fields as failures. pdf-lib reads the raw form structure. |
+| Things that can't be checked without tags show **"Can't check without tags"** | Mark them failed, or passed | An untagged PDF already fails the tagging check. Counting the same root cause four times would be unfair; calling them "passed" would be false. |
+| "Where" = page number + nearest heading (+ table caption, field name) | Page number only | Same goal as the web report: you can find it without hunting. "Page 4: Image 2, after the heading 'Results'". |
+| **XFA forms → "Needs review", not "Fails"** | Fail them like any other unnamed field | Found by testing the real IRS W-9: its 23 fields have no names in the standard form layer, but it also has an Adobe XFA layer that holds names only Acrobat reads (XFA was dropped from the PDF standard in 2.0, and Chrome, Edge, Preview ignore it). For most readers the fields really are unnamed, but we can't prove Acrobat users don't hear names, so a person should test. |
+| Bookmarks expected from 21 pages | Every document, or never | Our threshold. Short documents are easy to scroll; for long ones bookmarks are the table of contents. It's a best-practice suggestion, not a WCAG failure, and isn't scored. |
+| 50 MB limit | No limit | The whole file sits in the browser's memory. |
+
+**Safety:** older pdf.js could compile code from inside a PDF (the CVE-2024-4367 security hole). pdf.js 6 removed that feature entirely, so there's nothing to switch off.
+
+**Testing:** `test/fixtures/make-pdfs.mjs` builds six small PDFs (good, untagged, partially fixed, form, form with XFA, scan-like) with Chrome and pdf-lib; each test checks the exact results and "where" text. Real-world: IRS W-9 (6 pages) checks in under 1 second in the browser. Our own `/pdf` page and the PDF report pass our checker at WCAG 2.2 AAA.

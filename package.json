@@ -6,6 +6,8 @@
   "scripts": {
     "test": "vitest run",
     "scan": "tsx src/scan.ts",
+    "pdf": "tsx src/pdfCheck.ts",
+    "pdf:fixtures": "node test/fixtures/make-pdfs.mjs",
     "typecheck": "tsc",
     "selfcheck": "tsx src/selfCheck.ts",
     "wcag:data": "tsx scripts/build-wcag-data.ts",
@@ -21,6 +23,8 @@
   "dependencies": {
     "@axe-core/playwright": "^4.14.0",
     "next": "^16.2.6",
+    "pdf-lib": "^1.17.1",
+    "pdfjs-dist": "^6.5.438",
     "playwright": "1.65.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0"

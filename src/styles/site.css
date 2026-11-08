@@ -5,6 +5,10 @@
 .site-header .inner { display: flex; align-items: center; justify-content: space-between; }
 .brand { font-weight: 700; font-size: 1.1rem; color: var(--ink); text-decoration: none; }
 .brand:hover { text-decoration: underline; }
+.nav { display: flex; gap: 4px 18px; list-style: none; margin: 0; padding: 0; }
+.nav a { color: var(--ink); font-weight: 600; display: inline-block; padding: 8px 2px; }
+.report-focus:focus { outline: none; }
+input[type="file"] { font: inherit; padding: 10px 0; max-width: 100%; }
 .site-main { padding-top: 32px; padding-bottom: 48px; }
 .site-footer { border-top: 1px solid var(--line); color: var(--muted); font-size: .92rem; }
 
