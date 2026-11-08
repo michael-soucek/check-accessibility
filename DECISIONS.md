@@ -274,3 +274,22 @@ first can be typed by the visitor to dodge the limit.
 - **Alternative:** clicking "Create" in the console by hand every hour, or upgrading to Pay As You Go (which gets priority capacity but needs care to stay at $0).
 - **Safety details:** it checks for an existing `a11y-server` before every round so it can never create two; it stops on errors that are not capacity (limits, permissions, bad parameters) instead of looping forever.
 - **Network in plain words:** the VCN is our private network; the internet gateway is its door; the route table says "anything not local goes out the door"; the security list is Oracle's firewall in front of the server (the iptables rules on the server are a second, inner layer).
+
+## Step 5: the automated score (2026-11-08)
+
+**What:** every report now shows a 0–100 "automated score", how it was worked out, and the "biggest wins" (the fixes that would raise it most, linked to the problem). Code: `src/lib/score.ts`, tests in `score.test.ts`.
+
+**The formula, in one breath:** take every automated WCAG rule that applied to the page; each counts once, weighted by severity (critical 10, serious 7, moderate 3, minor 1); score = weight that passed ÷ weight that applied, rounded down.
+
+| Choice | Alternative | Why |
+|---|---|---|
+| Per rule, counted once | Per element (each failing element costs points) | Per element punishes long pages: one repeated mistake on a 500-item list would sink the score, though one CSS change fixes it. Per rule measures how many *kinds* of problem there are, which matches the work to fix them. |
+| Weights 10/7/3/1 by axe severity | Equal weights; weights by WCAG level (A > AA) | Level says how *basic* a requirement is, not how much a failure hurts. A missing form label (critical) locks people out; a minor issue is an annoyance. Same weights as Google Lighthouse, so the number feels familiar. |
+| Rules a person must review, rules with nothing to test, best-practice rules: not counted | Count "needs review" as half a fail | We don't know their result, and guessing would make the number dishonest. Best practice is not WCAG, and the score is about WCAG. |
+| Round **down** | Normal rounding | A page with any failure can never show 100. |
+| Called "automated score", with "100 means no automated failures, not that the page is accessible" printed next to it | Letter grade, or "accessibility score" | Automation covers about a third of WCAG; a bare number invites "we scored 100, we're compliant". Same honesty rule as step 2b. |
+| Read each rule's severity from axe in the page (`axe._audit.rules`) | Hard-code a table of 100+ rules | axe only reports severity for rules that *failed*; passed rules need it too. Reading it from the same axe that ran keeps them in sync on upgrades. It's an internal field, so a missing value falls back to "moderate" (tested). |
+
+**Checked on real pages:** W3C's deliberately inaccessible demo scores 58 (6 of 16 rules fail); W3C's fixed version of the same page scores 94. Its one failure is touch-target size, a WCAG 2.2 rule newer than the demo, so that is correct, not a false alarm.
+
+**Also fixed:** on a phone, a long page address in the report header made the page scroll sideways (it was there before this step); the header now wraps.

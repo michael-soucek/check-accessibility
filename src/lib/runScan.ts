@@ -8,6 +8,7 @@ import type { NodeResult, Result } from "axe-core";
 import { mkdir } from "node:fs/promises";
 import path from "node:path";
 import { fixFor, type FixGuide } from "./fixes";
+import { asImpact, score, type Score, type ScoredRule } from "./score";
 import { contrastRatio, parseHex, suggestForeground } from "./contrast";
 import { assertPublicHost } from "./safeUrl";
 import {
@@ -93,6 +94,7 @@ export type ScanReport = {
   target: ScanOptions;
   wcagSource: { url: string; fetched: string };
   verdict: string; // one-sentence result for the target
+  score: Score; // documented 0-100 automated score (see score.ts)
   levels: LevelSummary[]; // counts per level (A, AA, AAA up to the target)
   criteria: CriterionResult[]; // EVERY success criterion in scope, with a status
   issues: Issue[];
@@ -422,6 +424,30 @@ export async function runScan(
     add(results.inapplicable, "inapplicable");
     const criteria = criteriaResults(scopeList, outcomes);
 
+    // Score: each WCAG rule that applied counts once, weighted by severity.
+    // axe only reports severity for FAILED rules, so read every rule's own
+    // severity from the copy of axe now loaded in the page.
+    const ruleImpact: Record<string, unknown> = await page
+      .evaluate(() => {
+        const rules = (window as unknown as { axe?: { _audit?: { rules?: { id: string; impact?: string }[] } } }).axe
+          ?._audit?.rules;
+        return Object.fromEntries((rules ?? []).map((r) => [r.id, r.impact]));
+      })
+      .catch(() => ({}));
+    const failedIds = new Set(results.violations.map((v) => v.id));
+    const scored: ScoredRule[] = [];
+    for (const r of [...results.violations, ...results.passes]) {
+      if (inScopeCriteria(r.tags, scope).length === 0) continue; // best practice: not scored
+      if (scored.some((x) => x.ruleId === r.id)) continue; // a rule can be in both lists; failed wins (listed first)
+      scored.push({
+        ruleId: r.id,
+        title: r.help,
+        impact: asImpact(r.impact ?? ruleImpact[r.id]),
+        failed: failedIds.has(r.id),
+        elements: failedIds.has(r.id) ? r.nodes.length : 0,
+      });
+    }
+
     return {
       url,
       finalUrl: page.url(),
@@ -431,6 +457,7 @@ export async function runScan(
       target: options,
       wcagSource: WCAG_SOURCE,
       verdict: verdict(criteria, options.version, options.level),
+      score: score(scored),
       levels: levelSummaries(criteria, options.level),
       criteria,
       issues,

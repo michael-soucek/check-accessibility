@@ -7,6 +7,7 @@
 
 import type { Instance, Issue, ScanReport } from "@/lib/runScan";
 import { STATUS_LABEL, type CriterionResult, type CriterionStatus } from "@/lib/conformance";
+import type { Score } from "@/lib/score";
 
 const STATUS_ORDER: CriterionStatus[] = ["fail", "review", "passed-automated", "not-present", "manual"];
 const INSTANCES_SHOWN = 5;
@@ -261,6 +262,44 @@ function CriteriaTables({ criteria }: { criteria: CriterionResult[] }) {
   );
 }
 
+const WINS_SHOWN = 5;
+
+// The 0-100 automated score, how it was calculated, and which fixes raise it most.
+function ScoreBlock({ score: s, issueIndex }: { score: Score; issueIndex: Map<string, number> }) {
+  if (s.value === null) {
+    return <p className="score-note">No automated rule found anything to test on this page, so there is no score.</p>;
+  }
+  return (
+    <section className="score" aria-labelledby="score-heading">
+      <h2 id="score-heading">Automated score</h2>
+      <p className="score-value">
+        <strong>{s.value}</strong> out of 100
+      </p>
+      <p>
+        {s.rulesCounted - s.rulesFailed} of {plural(s.rulesCounted, "automated WCAG rule")} that applied to this
+        page passed. Each rule counts once, weighted by severity (critical 10, serious 7, moderate 3, minor 1).{" "}
+        <strong>100 means no automated failures, not that the page is accessible.</strong>
+      </p>
+      {s.wins.length > 0 && (
+        <>
+          <h3>Biggest wins</h3>
+          <ol className="wins">
+            {s.wins.slice(0, WINS_SHOWN).map((w) => {
+              const n = issueIndex.get(w.ruleId);
+              return (
+                <li key={w.ruleId}>
+                  {n ? <a href={`#issue-${n}`}>{w.title}</a> : w.title} ({plural(w.elements, "element")}, {w.impact}
+                  ): <strong>+{w.points} points</strong>
+                </li>
+              );
+            })}
+          </ol>
+        </>
+      )}
+    </section>
+  );
+}
+
 export function Report({ report: r, imageBase = "" }: { report: ScanReport; imageBase?: string }) {
   const wcagIssues = r.issues.filter((i) => !i.bestPractice);
   const bpIssues = r.issues.filter((i) => i.bestPractice);
@@ -287,6 +326,8 @@ export function Report({ report: r, imageBase = "" }: { report: ScanReport; imag
 
       <h2>Result</h2>
       <p className={`verdict${failing ? " fails" : ""}`}>{r.verdict}</p>
+
+      {r.score && <ScoreBlock score={r.score} issueIndex={new Map(wcagIssues.map((iss, i) => [iss.ruleId, i + 1]))} />}
 
       {r.warnings?.length > 0 && (
         <div className="warnings">

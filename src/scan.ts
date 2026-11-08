@@ -39,6 +39,11 @@ console.log(`Scanning ${url} against WCAG ${version} Level ${level} ...`);
 const report = await runScan(url, outDir, { version, level, bestPractice: values["best-practice"]! });
 
 console.log(`\n${report.verdict}\n`);
+if (report.score.value !== null) {
+  console.log(`Automated score: ${report.score.value}/100 (${report.score.rulesFailed} of ${report.score.rulesCounted} rules failed)`);
+  for (const w of report.score.wins.slice(0, 3)) console.log(`  +${w.points} points: fix "${w.title}"`);
+  console.log("");
+}
 for (const l of report.levels) {
   console.log(
     `  Level ${l.level.padEnd(3)}  ${l.total} criteria: ${l.fail} fail, ${l.review} need review, ` +
