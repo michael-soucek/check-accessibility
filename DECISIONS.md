@@ -324,3 +324,46 @@ the server itself stays inside the Always Free limits (2 of 4 ARM CPUs, 12 of
 budget (`a11y-1-dollar-alert`) that emails when actual spend passes 1 cent or
 $1, or when the month is forecast to pass $1. Oracle checks budgets roughly
 hourly, so this catches a mistake within a day, not within a minute.
+
+## Step 8: the manual checklist (2026-11-08)
+
+**What it does.** Under every scan report there's now "Check the rest yourself": one entry
+per WCAG criterion the scan didn't already fail (54 for a typical WCAG 2.2 AA scan). Each has
+2-3 plain-language test steps, a link to W3C's Understanding page, and four choices: Not
+checked yet / Passes / Fails / Doesn't apply, plus a notes box. A result box at the top
+combines the machine's findings with yours, and you can download everything as a CSV.
+
+Files: `src/data/manualTests.ts` (the test steps), `src/lib/manualReview.ts` (the logic,
+unit-tested), `src/components/ManualChecklist.tsx` (the page part).
+
+- **Choice: criteria the scan already failed are left off the list.** Alternative: list all
+  of them. Why: a proven failure isn't something to "check", it's something to fix; asking a
+  person to mark it would invite them to overrule the evidence.
+- **Choice: "passed automated checks" and "nothing detected" are still on the list.** Why: our
+  rule from step 2b. A machine pass is never proof, and "no video detected" can be wrong
+  (a video inside a widget axe can't see).
+- **Choice: the combined result only says "conforms" when every item is marked, and says it
+  rests on the user's judgment.** One failure anywhere, machine or human, means "does not
+  conform". Unchecked items mean "not finished", never "probably fine". This matches WCAG's own
+  definition: conformance means every criterion at the level is met.
+- **Choice: the test steps are our own words, written for non-experts.** Alternative: link
+  only to W3C's pages. Why: W3C's documents are precise but long; someone mid-check needs "put
+  the mouse away and press Tab". We link to W3C for the full detail, and don't copy its text.
+  A unit test makes sure every one of the 87 criteria has steps.
+- **Choice: `onlyIf` hints instead of hiding criteria.** e.g. captions "only apply if the page
+  has recorded video with sound". The person marks "Doesn't apply", so the record shows it was
+  considered rather than silently skipped.
+- **Choice: answers are saved in the browser (localStorage), per scan.** Alternative: save on
+  the server. Why: there are no accounts yet (step 7), and anyone with a scan link could
+  otherwise overwrite someone else's answers. Nothing leaves the browser. When accounts arrive
+  this moves to the database.
+- **Choice: CSV download.** Opens in Excel, Numbers and Google Sheets, which is where audit
+  results usually end up. Notes starting with `=`, `+`, `-` or `@` get a leading apostrophe so
+  a spreadsheet can't run them as formulas (CSV injection).
+- **Accessibility of the checklist itself.** Each criterion is a `<fieldset>` whose `<legend>`
+  contains a real `<h4>`, so screen-reader users can jump criterion to criterion by heading, and
+  every radio button is announced with its criterion. "Clear my answers" asks for a second
+  click on the page instead of a browser pop-up. Self-check at WCAG 2.2 AAA + best practices:
+  PASS. No horizontal scrolling at 390 px.
+- **Not done (yet):** the PDF report's 8 manual checks are still a plain list; they could get
+  the same treatment later.

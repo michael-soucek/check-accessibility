@@ -49,3 +49,25 @@ input[type="radio"], input[type="checkbox"] { width: 20px; height: 20px; accent-
 @keyframes slide { 0% { transform: translateX(-100%); } 100% { transform: translateX(250%); } }
 @media (prefers-reduced-motion: reduce) { .bar span { animation: none; width: 100%; opacity: .35; } }
 .scan-error { border: 2px solid var(--critical); padding: 16px 20px; }
+
+/* Step 8: manual checklist */
+.checklist { margin-top: 48px; border-top: 3px solid var(--ink); }
+.checklist-result { border: 2px solid var(--ink); padding: 14px 16px; margin: 16px 0 8px; }
+.checklist-result.st-fails { border-color: var(--critical); }
+.checklist-result p { margin: 4px 0; }
+.checklist-result progress { width: 100%; height: 12px; accent-color: var(--ink); }
+.checklist-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.button.secondary { background: var(--bg); color: var(--ink); }
+.button.secondary:hover { background: var(--soft); }
+.button.danger { background: var(--critical); border-color: var(--critical); color: #fff; }
+.check-item { border: 1px solid var(--line); border-left: 8px solid var(--line); padding: 4px 16px 14px; margin: 16px 0; min-width: 0; }
+.check-item legend { padding: 0 4px; margin-left: -4px; }
+.check-item legend h4 { margin: 0; font-size: 1.05rem; }
+.check-item.res-pass { border-left-color: var(--ink); }
+.check-item.res-fail { border-left-color: var(--critical); }
+.check-item.res-na { border-left-color: var(--muted); }
+.check-item .steps { margin: 6px 0; padding-left: 1.4em; }
+.check-item .steps li { margin: 3px 0; }
+.check-item .radio-row { margin: 8px 0 4px; }
+.note-label { display: block; font-weight: 600; margin-top: 6px; }
+.check-item textarea { font: inherit; width: 100%; box-sizing: border-box; padding: 8px 10px; border: 2px solid var(--muted); background: var(--bg); color: var(--ink); }

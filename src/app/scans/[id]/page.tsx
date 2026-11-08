@@ -8,6 +8,7 @@ import { notFound } from "next/navigation";
 import { Report } from "@/components/report/Report";
 import { ScanProgress } from "@/components/ScanProgress";
 import { FocusReport } from "@/components/FocusReport";
+import { ManualChecklist } from "@/components/ManualChecklist";
 import { getJob, readReport } from "@/server/jobs";
 
 export const dynamic = "force-dynamic";
@@ -24,6 +25,13 @@ export default async function ScanPage({ params }: PageProps<"/scans/[id]">) {
     return (
       <>
         <Report report={report} imageBase={`/api/scans/${id}/`} />
+        <ManualChecklist
+          id={id}
+          url={report.finalUrl}
+          version={report.target.version}
+          level={report.target.level}
+          criteria={report.criteria}
+        />
         <FocusReport id={id} />
       </>
     );
