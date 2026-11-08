@@ -91,7 +91,7 @@ while true; do
     --query 'data[?"lifecycle-state"!=`TERMINATED` && "lifecycle-state"!=`TERMINATING`] | [0].id')
   if [ -n "$EXISTING" ] && [ "$EXISTING" != "null" ]; then
     log "Server exists, waiting for it to be RUNNING"
-    "$OCI" compute instance get --instance-id "$EXISTING" --wait-for-state RUNNING >>"$LOG" 2>&1
+    "$OCI" compute instance get --instance-id "$EXISTING" >>"$LOG" 2>&1
     done_with "$EXISTING"
   fi
 
@@ -104,7 +104,7 @@ while true; do
         --boot-volume-size-in-gbs 50 --display-name "$NAME-server" \
         --ssh-authorized-keys-file "$SSH_PUB" \
         --wait-for-state RUNNING --query data.id --raw-output 2>&1)
-      if [[ "$OUT" == ocid1.instance* ]]; then
+      if [[ "$OUT" == *ocid1.instance.* ]]; then  # the id can come after "Action completed. Waiting…" lines
         log "Got $1 CPU / $2 GB in $AD"
         done_with "$(echo "$OUT" | grep -o 'ocid1.instance[^"[:space:]]*' | head -1)"
       fi
