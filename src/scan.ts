@@ -11,9 +11,9 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { parseArgs } from "node:util";
-import { runScan, DEFAULT_OPTIONS } from "./lib/runScan.js";
-import { reportHtml } from "./lib/reportHtml.js";
-import { LEVELS, VERSIONS, type Level, type Version } from "./lib/wcag.js";
+import { runScan, DEFAULT_OPTIONS } from "./lib/runScan";
+import { reportHtml } from "./lib/reportHtml";
+import { LEVELS, VERSIONS, type Level, type Version } from "./lib/wcag";
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,

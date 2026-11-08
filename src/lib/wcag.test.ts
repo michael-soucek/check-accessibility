@@ -1,7 +1,7 @@
 // These numbers are the official success-criterion counts published by W3C.
 // If our data or level logic is wrong, these fail.
 import { describe, expect, it } from "vitest";
-import { automatableCriteria, criteriaInScope, criterion, rulesForScope, tagToCriterion } from "./wcag.js";
+import { automatableCriteria, criteriaInScope, criterion, rulesForScope, tagToCriterion } from "./wcag";
 
 const count = (v: "2.0" | "2.1" | "2.2", l: "A" | "AA" | "AAA") => criteriaInScope(v, l).length;
 

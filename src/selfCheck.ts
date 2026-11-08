@@ -3,12 +3,13 @@
 // An accessibility report that is itself inaccessible would be embarrassing.
 //
 // Usage:  npm run selfcheck -- output/www.w3.org/report.html
+//         npm run selfcheck -- http://localhost:3600/   (our own website, while `npm run dev` runs)
 
 import { mkdtemp } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { runScan } from "./lib/runScan.js";
+import { runScan } from "./lib/runScan";
 
 const file = process.argv[2];
 if (!file) {
@@ -17,11 +18,12 @@ if (!file) {
 }
 
 const out = await mkdtemp(path.join(tmpdir(), "a11y-selfcheck-"));
-const report = await runScan(pathToFileURL(path.resolve(file)).href, out, {
+const target = /^https?:\/\//.test(file) ? file : pathToFileURL(path.resolve(file)).href;
+const report = await runScan(target, out, {
   version: "2.2",
   level: "AAA",
   bestPractice: true,
-});
+}, { allowLocalFiles: true });
 
 if (report.issues.length === 0) {
   console.log("PASS: the report has no automated failures at WCAG 2.2 AAA, including best practices.");

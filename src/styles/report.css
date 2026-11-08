@@ -1,0 +1,42 @@
+/* Styles for the accessibility report (website and CLI). */
+
+.report h1 { font-size: 1.6rem; margin: 0 0 4px; }
+.report h2 { font-size: 1.4rem; margin: 36px 0 8px; }
+.report h3 { font-size: 1.2rem; margin: 24px 0 6px; }
+.report h4 { font-size: 1rem; margin: 18px 0 4px; }
+.report h5 { font-size: .95rem; margin: 0 0 6px; }
+.report-head { border-bottom: 1px solid var(--line); padding-bottom: 16px; }
+.muted, .meta { color: var(--muted); }
+.verdict { font-size: 1.15rem; font-weight: 600; border: 2px solid var(--ink); padding: 14px 16px; }
+.verdict.fails { border-color: var(--critical); }
+.warnings { border: 2px solid var(--serious); padding: 10px 16px; }
+.warnings ul { margin: 4px 0; }
+.report table { border-collapse: collapse; width: 100%; margin: 12px 0; font-size: .92rem; }
+.report caption { text-align: left; font-weight: 700; padding: 4px 0; }
+.report th, .report td { border: 1px solid var(--line); padding: 6px 8px; text-align: left; vertical-align: top; }
+.report thead th { background: var(--soft); }
+.criteria th[scope=row] { font-weight: 600; width: 45%; }
+.sc-summary { display: block; font-weight: 400; color: var(--muted); font-size: .88em; margin-top: 2px; }
+.st-fail .status { font-weight: 700; color: var(--critical); }
+.st-review .status { font-weight: 700; color: var(--serious); }
+.criteria-list { margin: 4px 0; padding-left: 20px; font-weight: 600; }
+.bp { font-weight: 600; color: var(--muted); }
+.table-wrap { overflow-x: auto; }
+.note { background: var(--soft); padding: 12px 14px; border-left: 4px solid var(--muted); }
+.issue { border: 1px solid var(--line); border-left-width: 8px; padding: 18px; margin: 24px 0; }
+.issue h3 { margin-top: 0; }
+.impact-critical { border-left-color: var(--critical); }
+.impact-serious { border-left-color: var(--serious); }
+.impact-moderate { border-left-color: var(--moderate); }
+.impact-minor { border-left-color: var(--minor); }
+.impact { font-weight: 700; }
+.label { font-weight: 700; margin: 10px 0 2px; }
+.instances { padding-left: 0; list-style: none; }
+.instance { border-top: 1px solid var(--line); padding: 14px 0; }
+.instance img { display: block; max-width: 100%; height: auto; border: 1px solid var(--line); margin: 8px 0; }
+.example { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+.swatches { list-style: none; padding: 0; margin: 6px 0; }
+.swatches li { margin: 4px 0; }
+.chip { display: inline-block; width: 1.1em; height: 1.1em; vertical-align: -0.2em; border: 1px solid #767676; }
+.reasons { margin: 2px 0 8px; }
+.report details summary { cursor: pointer; color: var(--link); text-decoration: underline; margin: 8px 0; }

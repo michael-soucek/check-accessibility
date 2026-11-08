@@ -6,13 +6,12 @@
 //  2. Versions are cumulative too. 2.1 = 2.0 + 17 new criteria,
 //     2.2 = 2.1 + 9 new criteria - 4.1.1 Parsing (removed as obsolete).
 
+// Server-only: imports axe-core. The browser should import ./levels instead.
 import axe from "axe-core";
 import data from "../data/wcag-criteria.json" with { type: "json" };
+import { LEVELS, type Level, type Version } from "./levels";
 
-export type Level = "A" | "AA" | "AAA";
-export type Version = "2.0" | "2.1" | "2.2";
-export const LEVELS: Level[] = ["A", "AA", "AAA"];
-export const VERSIONS: Version[] = ["2.0", "2.1", "2.2"];
+export { LEVELS, VERSIONS, type Level, type Version } from "./levels";
 
 export type Criterion = (typeof data.criteria)[number] & { level: Level };
 export const CRITERIA = data.criteria as Criterion[];

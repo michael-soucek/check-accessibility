@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { criteriaResults, levelSummaries, verdict } from "./conformance.js";
-import { criteriaInScope } from "./wcag.js";
+import { criteriaResults, levelSummaries, verdict } from "./conformance";
+import { criteriaInScope } from "./wcag";
 
 const scope = criteriaInScope("2.2", "AA");
 const find = (rs: ReturnType<typeof criteriaResults>, n: string) => rs.find((r) => r.num === n)!;

@@ -5,7 +5,8 @@
 // prove a criterion is met. So the best status a criterion can get from us
 // is "passed automated checks", never "conforms".
 
-import { LEVELS, type Criterion, type Level, type Version } from "./wcag.js";
+import { LEVELS, type Level, type Version } from "./levels";
+import type { Criterion } from "./wcag";
 
 export type RuleOutcome = "failed" | "review" | "passed" | "inapplicable";
 

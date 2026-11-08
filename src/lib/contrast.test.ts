@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { contrastRatio, parseHex, suggestForeground } from "./contrast.js";
+import { contrastRatio, parseHex, suggestForeground } from "./contrast";
 
 describe("contrast", () => {
   it("black on white is 21:1 and white on white is 1:1", () => {

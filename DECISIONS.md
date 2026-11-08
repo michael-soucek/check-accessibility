@@ -136,3 +136,78 @@ certify conformance, and why "overlay" products promising automatic compliance a
 Contrast Enhanced, 7:1). Each change matches what the standard says. The self-check now runs at
 2.2 AAA plus best practices. It caught that our report's link and label colours only reached the
 AA contrast level, so we used our own contrast code to pick colours that reach 7:1.
+
+## Step 3: The website (URL box → progress → report)
+
+**Built:** a Next.js 16 app in the same repo (`npm run dev`, port 3600).
+- `/`: the URL form, with WCAG version and level radios and a best-practice option.
+- `POST /api/scans`: validates the request, rate-limits, runs the SSRF check, and queues a job.
+- `GET /api/scans/:id`: progress for polling.
+- `GET /api/scans/:id/shots/:name`: the highlighted screenshots.
+- `/scans/:id`: shows progress, then the report.
+- `src/server/jobs.ts`: the in-memory queue. `src/server/rateLimit.ts`: limits per IP.
+- `src/lib/safeUrl.ts`: SSRF protection (60 tests in total now).
+- The report was rebuilt as a React component (`src/components/report/Report.tsx`). The website
+  renders it, and the CLI renders the same component to a static file with `renderToStaticMarkup`.
+
+**Decisions**
+- **One report component, two outputs.** Before, the CLI built its HTML from strings. Now the CLI
+  and the website use the same React component and the same CSS files, so they can't drift apart.
+- **Jobs and polling, not one long request.** A scan takes 5–30 s and starts a whole browser.
+  The POST returns a job id immediately (HTTP 202 Accepted). The page polls every 1.5 s and
+  shows progress. At most 2 scans run at once; the rest wait in line and see their position.
+  Each scan has a 90 s hard timeout.
+- **In memory for now, on purpose.** The queue is a `Map` on `globalThis` (which survives
+  Next.js hot reloads in development). Finished reports are written to `data/scans/<id>/` so
+  links keep working after a restart. Limits: jobs in progress are lost on restart, and it can't
+  spread across machines. That's why the next step moves to a database queue and a separate
+  worker.
+- **SSRF protection in three layers:**
+  1. `normalizeUrl`: http/https only, no `user:pass@`, ports 80/443 only, no
+     localhost/.local/.internal names.
+  2. `assertPublicHost`: resolves DNS and refuses if any address is private, loopback,
+     link-local (including 169.254.169.254, the cloud metadata service), CGNAT, multicast or
+     reserved. It also checks private IPv4 addresses hidden inside IPv6 (`::ffff:10.0.0.1`,
+     NAT64).
+  3. Inside the browser, `context.route("**/*")` re-checks every request the page makes
+     (redirects, images, scripts), and service workers are blocked so nothing can get round it.
+
+  Tested: `localtest.me` (a public name that points to 127.0.0.1) is caught by the DNS check.
+  **Known gap:** DNS rebinding (a name that resolves to a public address when we check and a
+  private one a moment later). The fix for production is the network itself: run the worker
+  where the firewall blocks all private ranges. That's defence in depth, so we don't rely on
+  code alone.
+- **Rate limit:** 10 scans per IP per 10 minutes, as a sliding window, with a `Retry-After`
+  header. It's in memory for now and moves to the database with the queue.
+- **Honest errors instead of empty reports.** Bot-protection pages (Cloudflare "Just a moment…")
+  → "blocked". 401/403 → "needs a login or refused our visit". 404/5xx → a clear message.
+  Timeouts → a clear message. Pages with a password field and redirects get a "Please note"
+  warning. Visitors only ever see messages we wrote; internal errors are logged, never shown.
+- **Path traversal protection** on the screenshot route: ids must be UUIDs and file names must
+  match `^[a-z0-9-]+\.png$`.
+- **Unguessable scan URLs** (random UUIDs) and `noindex` on results pages, so one person's results
+  don't show up in search engines.
+- **Accessibility of the site itself:**
+  - A skip link, and real labels on every field.
+  - `<fieldset>`/`<legend>` round each radio group.
+  - Errors are linked to the field with `aria-describedby`, announced with `role="alert"`, and focus
+    goes back to the field.
+  - The button uses `aria-disabled` while sending (a disabled button drops focus).
+  - Progress is in a `role="status"` live region.
+  - When the report arrives, focus moves to its heading.
+  - The progress bar animation stops if the user prefers reduced motion.
+  - 44px touch targets.
+
+  `npm run selfcheck -- http://localhost:3600/` scans the home page and a results page: both
+  pass WCAG 2.2 AAA plus best practices.
+
+**Bugs found while testing (worth telling in an interview):**
+- **Missing spaces** ("21can", "All 55WCAG"). The Next 16 compiler drops the space after `{expr}`
+  or `</tag>` when the same block of JSX text contains an HTML entity like `&apos;`. Fix: use
+  real characters (’ “ ”) instead of entities.
+- **`localhost:3000` gave the wrong error** ("only http/https"). The URL parser read `localhost:`
+  as a scheme. Now we only treat text as a scheme if it has `://` or is a known one
+  (`javascript:`, `mailto:`…). The local-address check now runs before the port check.
+- **The BBC home page crashed the scan** ("Unable to capture screenshot" on the overview image).
+  An optional screenshot must never fail the whole scan, so it is now best-effort with its own
+  timeout.

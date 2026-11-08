@@ -7,8 +7,9 @@ import { AxeBuilder } from "@axe-core/playwright";
 import type { NodeResult, Result } from "axe-core";
 import { mkdir } from "node:fs/promises";
 import path from "node:path";
-import { fixFor, type FixGuide } from "./fixes.js";
-import { contrastRatio, parseHex, suggestForeground } from "./contrast.js";
+import { fixFor, type FixGuide } from "./fixes";
+import { contrastRatio, parseHex, suggestForeground } from "./contrast";
+import { assertPublicHost } from "./safeUrl";
 import {
   criteriaInScope,
   criterion,
@@ -17,7 +18,7 @@ import {
   WCAG_SOURCE,
   type Level,
   type Version,
-} from "./wcag.js";
+} from "./wcag";
 import {
   criteriaResults,
   levelSummaries,
@@ -25,7 +26,7 @@ import {
   type CriterionResult,
   type LevelSummary,
   type RuleOutcome,
-} from "./conformance.js";
+} from "./conformance";
 
 export type ScanOptions = {
   version: Version; // which WCAG version to test against
@@ -97,6 +98,7 @@ export type ScanReport = {
   issues: Issue[];
   needsReview: { ruleId: string; title: string; count: number; helpUrl: string; criteria: string[] }[];
   rulesRun: number;
+  warnings: string[]; // things the user should know, e.g. "this looks like a login page"
   pageScreenshot: string;
 };
 
@@ -238,11 +240,32 @@ async function highlightShot(page: Page, selector: string, file: string): Promis
 
 // ---- The main function -----------------------------------------------------
 
+/** A scan that couldn't run, with a message we can show the user as-is. */
+export class ScanError extends Error {
+  constructor(
+    public kind: "unreachable" | "http" | "blocked" | "timeout" | "unsafe",
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+export type RunScanExtras = {
+  onProgress?: (message: string) => void;
+  /** Allow file:// URLs and skip network checks. Only for our own self-check. */
+  allowLocalFiles?: boolean;
+};
+
+// Pages that bot-protection services show instead of the real site.
+const CHALLENGE_TITLES = /just a moment|attention required|access denied|are you a robot|verify you are human|ddos-guard/i;
+
 export async function runScan(
   url: string,
   outDir: string,
   options: ScanOptions = DEFAULT_OPTIONS,
+  extras: RunScanExtras = {},
 ): Promise<ScanReport> {
+  const progress = extras.onProgress ?? (() => {});
   const shotsDir = path.join(outDir, "shots");
   await mkdir(shotsDir, { recursive: true });
 
@@ -253,11 +276,79 @@ export async function runScan(
 
   const browser = await chromium.launch();
   try {
-    const context = await browser.newContext({ viewport: VIEWPORT });
-    const page = await context.newPage();
-    await page.goto(url, { waitUntil: "load", timeout: 30_000 });
+    const context = await browser.newContext({
+      viewport: VIEWPORT,
+      serviceWorkers: "block", // a service worker could make requests our guard can't see
+      userAgent: undefined, // keep Playwright's real Chrome user agent; we don't pretend to be someone else
+    });
 
-    await page.screenshot({ path: path.join(outDir, "page.png") });
+    // SSRF guard on EVERY request the page makes, not just the first one:
+    // a public page could redirect to, or load an image from, a private address.
+    if (!extras.allowLocalFiles) {
+      const checked = new Map<string, Promise<boolean>>();
+      await context.route("**/*", async (route) => {
+        const reqUrl = new URL(route.request().url());
+        if (reqUrl.protocol === "data:" || reqUrl.protocol === "blob:") return route.continue();
+        if (reqUrl.protocol !== "http:" && reqUrl.protocol !== "https:") return route.abort("blockedbyclient");
+        if (!checked.has(reqUrl.hostname)) {
+          checked.set(
+            reqUrl.hostname,
+            assertPublicHost(reqUrl.hostname).then(
+              () => true,
+              () => false,
+            ),
+          );
+        }
+        return (await checked.get(reqUrl.hostname)) ? route.continue() : route.abort("blockedbyclient");
+      });
+    }
+
+    const page = await context.newPage();
+    progress("Loading the page");
+    let response;
+    try {
+      response = await page.goto(url, { waitUntil: "load", timeout: 30_000 });
+    } catch (e) {
+      const msg = String(e);
+      if (/Timeout/i.test(msg)) throw new ScanError("timeout", "The page took longer than 30 seconds to load.");
+      if (/ERR_BLOCKED_BY_CLIENT/.test(msg))
+        throw new ScanError("unsafe", "That address, or a page it redirected to, points to a private or internal network, so we stopped.");
+      throw new ScanError("unreachable", "We couldn't load that page. Check the address and that the site is online.");
+    }
+
+    const status = response?.status() ?? 0;
+    const title = await page.title();
+    if (CHALLENGE_TITLES.test(title) || (await page.locator("#challenge-form, #cf-challenge-running").count()) > 0) {
+      throw new ScanError(
+        "blocked",
+        "This site showed a bot-protection check instead of its content, so there was nothing real to scan. A browser extension that scans the page in your own browser can handle sites like this.",
+      );
+    }
+    if (status >= 400) {
+      const what =
+        status === 401 || status === 403
+          ? "needs a login or refused our visit"
+          : status === 404
+            ? "was not found"
+            : status >= 500
+              ? "had a server error"
+              : "returned an error";
+      throw new ScanError("http", `The page ${what} (HTTP ${status}). We only scan pages that load successfully.`);
+    }
+
+    // Not an error, but worth telling the user.
+    const warnings: string[] = [];
+    if ((await page.locator('input[type="password"]:visible').count()) > 0) {
+      warnings.push(
+        "This page shows a password field, so it may be a login page rather than the content you meant to check. Pages behind a login can't be scanned from a web address.",
+      );
+    }
+    if (page.url() !== url) warnings.push(`The address redirected to ${page.url()}. That's the page we scanned.`);
+
+    // The overview screenshot is nice to have, never essential: some heavy
+    // pages refuse a capture. Don't let it fail the whole scan.
+    await page.screenshot({ path: path.join(outDir, "page.png"), timeout: 10_000 }).catch(() => {});
+    progress(`Running ${rules.length} accessibility rules`);
     // Run exactly the chosen rules (not axe's level tags; see wcag.ts).
     const results = await new AxeBuilder({ page }).withRules(rules.map((r) => r.ruleId)).analyze();
 
@@ -270,7 +361,8 @@ export async function runScan(
 
     let shotsTaken = 0;
     const issues: Issue[] = [];
-    for (const v of violations) {
+    for (const [vi, v] of violations.entries()) {
+      progress(`Locating problem ${vi + 1} of ${violations.length} on the page`);
       const instances: Instance[] = [];
       for (const [i, node] of v.nodes.entries()) {
         // A selector with more than one part means the element is inside an
@@ -350,6 +442,7 @@ export async function runScan(
         criteria: inScopeCriteria(r.tags, scope).map((c) => c.num),
       })),
       rulesRun: rules.length,
+      warnings,
       pageScreenshot: "page.png",
     };
   } finally {
