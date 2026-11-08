@@ -1,0 +1,27 @@
+// Eat our own cooking: scan the generated HTML report with our own scanner.
+// An accessibility report that is itself inaccessible would be embarrassing.
+//
+// Usage:  npm run selfcheck -- output/www.w3.org/report.html
+
+import { mkdtemp } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { pathToFileURL } from "node:url";
+import { runScan } from "./lib/runScan.js";
+
+const file = process.argv[2];
+if (!file) {
+  console.error("Usage: npm run selfcheck -- path/to/report.html");
+  process.exit(1);
+}
+
+const out = await mkdtemp(path.join(tmpdir(), "a11y-selfcheck-"));
+const report = await runScan(pathToFileURL(path.resolve(file)).href, out);
+
+if (report.issues.length === 0) {
+  console.log(`PASS: the report has no WCAG 2.2 A/AA failures (${report.passedRules} rules passed).`);
+} else {
+  console.log(`FAIL: the report itself has ${report.issues.length} problem(s):`);
+  for (const i of report.issues) console.log(` - ${i.title} [${i.ruleId}] x${i.instances.length}`);
+  process.exitCode = 1;
+}
