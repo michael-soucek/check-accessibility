@@ -1,4 +1,5 @@
-// Eat our own cooking: scan the generated HTML report with our own scanner.
+// Eat our own cooking: scan the generated HTML report with our own scanner,
+// at the strictest settings (WCAG 2.2 AAA plus best practices).
 // An accessibility report that is itself inaccessible would be embarrassing.
 //
 // Usage:  npm run selfcheck -- output/www.w3.org/report.html
@@ -16,12 +17,17 @@ if (!file) {
 }
 
 const out = await mkdtemp(path.join(tmpdir(), "a11y-selfcheck-"));
-const report = await runScan(pathToFileURL(path.resolve(file)).href, out);
+const report = await runScan(pathToFileURL(path.resolve(file)).href, out, {
+  version: "2.2",
+  level: "AAA",
+  bestPractice: true,
+});
 
 if (report.issues.length === 0) {
-  console.log(`PASS: the report has no WCAG 2.2 A/AA failures (${report.passedRules} rules passed).`);
+  console.log("PASS: the report has no automated failures at WCAG 2.2 AAA, including best practices.");
 } else {
   console.log(`FAIL: the report itself has ${report.issues.length} problem(s):`);
-  for (const i of report.issues) console.log(` - ${i.title} [${i.ruleId}] x${i.instances.length}`);
+  for (const i of report.issues)
+    console.log(` - ${i.title} [${i.ruleId}] x${i.instances.length}: ${i.instances[0].selector}`);
   process.exitCode = 1;
 }

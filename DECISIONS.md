@@ -79,3 +79,60 @@ WCAG 2.2 (2023), after the demo was made. This is a good example of the standard
   now passes.
 - **Static HTML file for now, not a web app.** This keeps the step about what to show, not about
   servers. The same `ScanReport` data will feed the web page in a later step.
+
+## Step 2b: Match the WCAG standard exactly: versions, levels, every criterion
+
+**Built:**
+- `scripts/build-wcag-data.ts`: makes `src/data/wcag-criteria.json` from W3C's official data.
+- `src/lib/wcag.ts`: versions, levels, scope, and the axe rule mapping.
+- `src/lib/conformance.ts`: status per criterion, totals per level, and the verdict.
+- Both have tests.
+- The CLI now takes `--version 2.0|2.1|2.2`, `--level A|AA|AAA` and `--best-practice`.
+
+**Decisions**
+- **W3C's own data is the source of truth.** W3C publishes WCAG as JSON
+  (`https://www.w3.org/WAI/WCAG22/wcag.json`, the file behind its "How to Meet WCAG" quick
+  reference). We keep a trimmed copy in the repo. Scans don't depend on w3.org being up, and any
+  change to the standard shows up as a git diff. `npm run wcag:data` refreshes it.
+- **Tests pin the official counts.** WCAG 2.0 = 61 criteria (25 A / 13 AA / 23 AAA),
+  2.1 = 78 (30 / 20 / 28), 2.2 = 86 (31 / 24 / 31). If the data or the level logic is ever
+  wrong, the tests fail.
+- **Levels and versions are cumulative, as WCAG defines them.** A Level AA target means every A
+  criterion and every AA criterion. 2.2 includes 2.0 and 2.1, minus 4.1.1 Parsing.
+- **4.1.1 Parsing.** It was removed in WCAG 2.2 as obsolete. W3C's data gives it no level, so the
+  build script records it as Level A, which is what it was in 2.0 and 2.1. W3C's 2023 errata says it
+  should be treated as always satisfied for HTML. axe has also deprecated its duplicate-id rules,
+  so for 2.0 and 2.1 targets it shows as "manual".
+- **Rules are chosen by criterion, not by axe's level tags.** We run every trusted axe rule that
+  tests at least one criterion in scope. When a rule maps to several criteria (e.g. `meta-refresh`
+  covers 2.2.1 A, 2.2.4 AAA and 3.2.5 AAA), only the criteria inside the target are reported.
+  W3C defines the levels; axe only supplies the tests.
+- **We skip axe's "experimental" and "deprecated" rules.** Experimental rules are still being
+  tuned and can give false positives. Accuracy comes before coverage.
+- **Every criterion in scope gets one of five statuses.** We never say "conforms":
+  - **Fails:** a rule found a violation. A machine can prove a failure.
+  - **Needs review:** axe found something it couldn't decide.
+  - **Passed automated checks (verify manually):** the rules passed, but they only cover part of
+    the criterion. A pass is never a proof.
+  - **No relevant content detected:** e.g. no video on the page, so the caption rule had nothing
+    to check.
+  - **Manual check required:** no automated rule exists for it.
+
+  The worst outcome wins: one failing rule fails the criterion. A rule can fail on some elements
+  and pass on others, so in the table each rule appears once, with its worst outcome.
+- **Best-practice rules are opt-in and kept separate.** axe's best-practice rules (headings in
+  order, landmarks…) are useful but are not WCAG requirements. They appear in their own section and
+  never affect the verdict.
+- **The verdict follows WCAG's definition of conformance.** Any failing criterion at or below the
+  target level means "Does not conform". Otherwise: "No automated failures… conformance not
+  confirmed, N criteria need a person."
+
+**Key fact for interviews:** axe can test 26 of the 86 WCAG 2.2 criteria at all levels (21 of the
+55 at Level AA), and most of those only partly. That is why a tool can find failures but never
+certify conformance, and why "overlay" products promising automatic compliance are misleading.
+
+**Verified with:** the W3C broken demo page at four targets. 2.0 A: 4 criteria fail. 2.1 AA: 5
+(adds 1.4.3 Contrast). 2.2 AA: 6 (adds 2.5.8 Target Size, new in 2.2). 2.2 AAA: 7 (adds 1.4.6
+Contrast Enhanced, 7:1). Each change matches what the standard says. The self-check now runs at
+2.2 AAA plus best practices. It caught that our report's link and label colours only reached the
+AA contrast level, so we used our own contrast code to pick colours that reach 7:1.

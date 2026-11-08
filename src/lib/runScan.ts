@@ -9,8 +9,31 @@ import { mkdir } from "node:fs/promises";
 import path from "node:path";
 import { fixFor, type FixGuide } from "./fixes.js";
 import { contrastRatio, parseHex, suggestForeground } from "./contrast.js";
+import {
+  criteriaInScope,
+  criterion,
+  rulesForScope,
+  tagToCriterion,
+  WCAG_SOURCE,
+  type Level,
+  type Version,
+} from "./wcag.js";
+import {
+  criteriaResults,
+  levelSummaries,
+  verdict,
+  type CriterionResult,
+  type LevelSummary,
+  type RuleOutcome,
+} from "./conformance.js";
 
-const WCAG_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
+export type ScanOptions = {
+  version: Version; // which WCAG version to test against
+  level: Level; // conformance target; includes all lower levels
+  bestPractice: boolean; // also run axe's best-practice rules (not WCAG requirements)
+};
+export const DEFAULT_OPTIONS: ScanOptions = { version: "2.2", level: "AA", bestPractice: false };
+
 const IMPACT_ORDER = ["critical", "serious", "moderate", "minor"];
 const VIEWPORT = { width: 1280, height: 800 };
 const SHOTS_PER_RULE = 5; // screenshot the first few examples of each problem
@@ -47,11 +70,14 @@ export type Instance = {
   contrast: ContrastDetail | null;
 };
 
+export type IssueCriterion = { num: string; name: string; level: Level; understandingUrl: string };
+
 export type Issue = {
   ruleId: string;
   title: string;
   impact: string;
-  wcag: string[]; // success criteria, e.g. ["1.4.3"]
+  criteria: IssueCriterion[]; // the in-scope WCAG success criteria this rule tests
+  bestPractice: boolean; // true = not a WCAG requirement; never affects conformance
   helpUrl: string;
   guide: FixGuide | undefined;
   instances: Instance[];
@@ -63,21 +89,29 @@ export type ScanReport = {
   pageTitle: string;
   scannedAt: string;
   axeVersion: string;
+  target: ScanOptions;
+  wcagSource: { url: string; fetched: string };
+  verdict: string; // one-sentence result for the target
+  levels: LevelSummary[]; // counts per level (A, AA, AAA up to the target)
+  criteria: CriterionResult[]; // EVERY success criterion in scope, with a status
   issues: Issue[];
-  needsReview: { ruleId: string; title: string; count: number; helpUrl: string }[];
-  passedRules: number;
+  needsReview: { ruleId: string; title: string; count: number; helpUrl: string; criteria: string[] }[];
+  rulesRun: number;
   pageScreenshot: string;
 };
 
 // ---- Helpers ---------------------------------------------------------------
 
-// "wcag143" -> "1.4.3", "wcag1410" -> "1.4.10"
-function wcagCriteria(tags: string[]): string[] {
+// The WCAG criteria a rule tests, limited to the ones in the chosen target.
+// e.g. meta-refresh tests 2.2.1 (A), 2.2.4 (AAA) and 3.2.5 (AAA); at an AA
+// target only 2.2.1 counts.
+function inScopeCriteria(tags: string[], scope: Set<string>): IssueCriterion[] {
   return tags
-    .filter((t) => /^wcag\d{3,5}$/.test(t))
-    .map((t) => {
-      const d = t.slice(4);
-      return `${d[0]}.${d[1]}.${d.slice(2)}`;
+    .map(tagToCriterion)
+    .filter((n): n is string => n !== null && scope.has(n))
+    .map((n) => {
+      const c = criterion(n)!;
+      return { num: c.num, name: c.name, level: c.level, understandingUrl: c.understandingUrl };
     });
 }
 
@@ -95,7 +129,8 @@ function reasonsFrom(node: NodeResult): Reasons {
 }
 
 function contrastFrom(node: NodeResult): ContrastDetail | null {
-  const check = node.any.find((c) => c.id === "color-contrast");
+  // Both "color-contrast" (AA, 1.4.3) and "color-contrast-enhanced" (AAA, 1.4.6).
+  const check = node.any.find((c) => c.id.startsWith("color-contrast"));
   const d = check?.data;
   if (!d?.fgColor || !d?.bgColor) return null; // e.g. background is an image: axe can't measure
   const required = parseFloat(String(d.expectedContrastRatio)); // "4.5:1" -> 4.5
@@ -203,9 +238,18 @@ async function highlightShot(page: Page, selector: string, file: string): Promis
 
 // ---- The main function -----------------------------------------------------
 
-export async function runScan(url: string, outDir: string): Promise<ScanReport> {
+export async function runScan(
+  url: string,
+  outDir: string,
+  options: ScanOptions = DEFAULT_OPTIONS,
+): Promise<ScanReport> {
   const shotsDir = path.join(outDir, "shots");
   await mkdir(shotsDir, { recursive: true });
+
+  // Work out exactly which criteria and rules apply to this target.
+  const scopeList = criteriaInScope(options.version, options.level);
+  const scope = new Set(scopeList.map((c) => c.num));
+  const rules = rulesForScope(options.version, options.level, options.bestPractice);
 
   const browser = await chromium.launch();
   try {
@@ -214,7 +258,8 @@ export async function runScan(url: string, outDir: string): Promise<ScanReport> 
     await page.goto(url, { waitUntil: "load", timeout: 30_000 });
 
     await page.screenshot({ path: path.join(outDir, "page.png") });
-    const results = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
+    // Run exactly the chosen rules (not axe's level tags; see wcag.ts).
+    const results = await new AxeBuilder({ page }).withRules(rules.map((r) => r.ruleId)).analyze();
 
     // Sort worst first, then by how many elements are affected.
     const violations = [...results.violations].sort(
@@ -253,20 +298,37 @@ export async function runScan(url: string, outDir: string): Promise<ScanReport> 
           reasons: reasonsFrom(node),
           location,
           screenshot,
-          contrast: v.id === "color-contrast" ? contrastFrom(node) : null,
+          contrast: v.id.startsWith("color-contrast") ? contrastFrom(node) : null,
         });
       }
 
+      const criteria = inScopeCriteria(v.tags, scope);
       issues.push({
         ruleId: v.id,
         title: v.help,
         impact: v.impact ?? "minor",
-        wcag: wcagCriteria(v.tags),
+        criteria,
+        bestPractice: criteria.length === 0,
         helpUrl: v.helpUrl,
         guide: fixFor(v.id),
         instances,
       });
     }
+
+    // WCAG failures first; best-practice findings after them.
+    issues.sort((a, b) => Number(a.bestPractice) - Number(b.bestPractice));
+
+    // Per-criterion status: feed every rule's outcome into conformance.ts.
+    const outcomes: { ruleId: string; outcome: RuleOutcome; criteria: string[] }[] = [];
+    const add = (list: Result[], outcome: RuleOutcome) => {
+      for (const r of list)
+        outcomes.push({ ruleId: r.id, outcome, criteria: inScopeCriteria(r.tags, scope).map((c) => c.num) });
+    };
+    add(results.violations, "failed");
+    add(results.incomplete, "review");
+    add(results.passes, "passed");
+    add(results.inapplicable, "inapplicable");
+    const criteria = criteriaResults(scopeList, outcomes);
 
     return {
       url,
@@ -274,14 +336,20 @@ export async function runScan(url: string, outDir: string): Promise<ScanReport> 
       pageTitle: await page.title(),
       scannedAt: new Date().toISOString(),
       axeVersion: results.testEngine.version,
+      target: options,
+      wcagSource: WCAG_SOURCE,
+      verdict: verdict(criteria, options.version, options.level),
+      levels: levelSummaries(criteria, options.level),
+      criteria,
       issues,
       needsReview: results.incomplete.map((r: Result) => ({
         ruleId: r.id,
         title: r.help,
         count: r.nodes.length,
         helpUrl: r.helpUrl,
+        criteria: inScopeCriteria(r.tags, scope).map((c) => c.num),
       })),
-      passedRules: results.passes.length,
+      rulesRun: rules.length,
       pageScreenshot: "page.png",
     };
   } finally {
