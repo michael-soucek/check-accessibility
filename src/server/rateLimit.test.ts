@@ -12,6 +12,13 @@ describe("rateLimit", () => {
     // After the window passes, the oldest slot frees up.
     expect(rateLimit(ip, t0 + 10 * 60_000 + 1)).toBe(0);
   });
+  it("a site scan costs 5, so two fit in the window but not a third", () => {
+    const ip = "203.0.113.50";
+    expect(rateLimit(ip, 2_000_000, 5)).toBe(0);
+    expect(rateLimit(ip, 2_000_001, 5)).toBe(0);
+    expect(rateLimit(ip, 2_000_002, 5)).toBeGreaterThan(0);
+    expect(rateLimit(ip, 2_000_003, 1)).toBeGreaterThan(0);
+  });
   it("tracks each IP separately", () => {
     expect(rateLimit("198.51.100.1", 5)).toBe(0);
     expect(rateLimit("198.51.100.2", 5)).toBe(0);

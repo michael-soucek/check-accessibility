@@ -30,9 +30,14 @@ export type Job = {
   position: number; // place in the queue (0 = running or finished)
   error: string | null;
   createdAt: number;
+  siteId: string | null; // set when this page is part of a site scan (step 7a)
 };
 
 const MAX_CONCURRENT = 2;
+// Site scans queue up to 10 pages at once. If they could use both slots, one
+// site scan would make everyone else wait minutes. So: single-page scans go
+// first, and site pages may only ever use ONE of the slots.
+const MAX_SITE_PAGES_AT_ONCE = 1;
 const SCAN_TIMEOUT_MS = 90_000; // hard limit per scan, whatever happens inside
 const MAX_ATTEMPTS = 2; // a page that keeps killing the server gets one retry, not an endless loop
 const KEEP_DAYS = 30; // reports and screenshots are deleted after this, so the disk never fills up
@@ -47,6 +52,7 @@ type Row = {
   error: string | null;
   attempts: number;
   created_at: number;
+  site_id: string | null;
 };
 
 const toJob = (r: Row, position = 0): Job => ({
@@ -58,6 +64,7 @@ const toJob = (r: Row, position = 0): Job => ({
   position,
   error: r.error,
   createdAt: r.created_at,
+  siteId: r.site_id ?? null,
 });
 
 // Prepared statements: the SQL is parsed once, then reused with different
@@ -65,18 +72,27 @@ const toJob = (r: Row, position = 0): Job => ({
 // values are never pasted into the SQL text.
 const sql = statements((db) => ({
   insert: db.prepare(
-    `INSERT INTO scans (id, url, options, status, progress, created_at)
-     VALUES (?, ?, ?, 'queued', 'Waiting to start', ?)`,
+    `INSERT INTO scans (id, url, options, status, progress, created_at, site_id)
+     VALUES (?, ?, ?, 'queued', 'Waiting to start', ?, ?)`,
   ),
   get: db.prepare(`SELECT * FROM scans WHERE id = ?`),
+  // Place in line for a single-page scan: only single-page scans go before it.
   position: db.prepare(
-    `SELECT COUNT(*) AS n FROM scans WHERE status = 'queued' AND (created_at < ? OR (created_at = ? AND id <= ?))`,
+    `SELECT COUNT(*) AS n FROM scans WHERE status = 'queued' AND site_id IS NULL
+       AND (created_at < ? OR (created_at = ? AND id <= ?))`,
   ),
-  // Take the oldest queued scan and mark it running in ONE statement, so two
-  // scanners can never pick up the same job.
-  claim: db.prepare(
+  // Take the next queued scan and mark it running in ONE statement, so two
+  // scanners can never pick up the same job. Single-page scans first.
+  claimAny: db.prepare(
     `UPDATE scans SET status = 'running', progress = 'Starting', attempts = attempts + 1, started_at = ?
-     WHERE id = (SELECT id FROM scans WHERE status = 'queued' ORDER BY created_at, id LIMIT 1)
+     WHERE id = (SELECT id FROM scans WHERE status = 'queued'
+                 ORDER BY site_id IS NOT NULL, created_at, id LIMIT 1)
+     RETURNING *`,
+  ),
+  claimSingle: db.prepare(
+    `UPDATE scans SET status = 'running', progress = 'Starting', attempts = attempts + 1, started_at = ?
+     WHERE id = (SELECT id FROM scans WHERE status = 'queued' AND site_id IS NULL
+                 ORDER BY created_at, id LIMIT 1)
      RETURNING *`,
   ),
   progress: db.prepare(`UPDATE scans SET progress = ? WHERE id = ?`),
@@ -91,14 +107,27 @@ const sql = statements((db) => ({
   requeue: db.prepare(`UPDATE scans SET status = 'queued', progress = 'Waiting to start' WHERE status = 'running'`),
   old: db.prepare(`SELECT id FROM scans WHERE created_at < ? AND status IN ('done','error')`),
   remove: db.prepare(`DELETE FROM scans WHERE id = ?`),
+  oldSites: db.prepare(`DELETE FROM sites WHERE created_at < ?`),
 }));
 
-const g = globalThis as unknown as { __running?: number; __workerStarted?: boolean };
+const g = globalThis as unknown as {
+  __running?: number;
+  __runningSite?: number;
+  __workerStarted?: boolean;
+  __finishedListeners?: ((job: Job, report: ScanReport | null) => void)[];
+};
 g.__running ??= 0;
+g.__runningSite ??= 0;
+g.__finishedListeners ??= [];
 
-export function createJob(url: string, options: ScanOptions): Job {
+/** Site scans (sites.ts) listen here to queue more pages and to notice when they're complete. */
+export function onJobFinished(fn: (job: Job, report: ScanReport | null) => void) {
+  g.__finishedListeners!.push(fn);
+}
+
+export function createJob(url: string, options: ScanOptions, siteId: string | null = null): Job {
   const id = randomUUID(); // unguessable, so people can't browse each other's scans
-  sql().insert.run(id, url, JSON.stringify(options), Date.now());
+  sql().insert.run(id, url, JSON.stringify(options), Date.now(), siteId);
   pump();
   return getJob(id)!;
 }
@@ -129,11 +158,15 @@ export function startWorker() {
 // Start queued jobs while there's capacity.
 function pump() {
   while (g.__running! < MAX_CONCURRENT) {
-    const row = sql().claim.get(Date.now()) as Row | undefined;
-    if (!row) return; // queue is empty
+    const claim = g.__runningSite! < MAX_SITE_PAGES_AT_ONCE ? sql().claimAny : sql().claimSingle;
+    const row = claim.get(Date.now()) as Row | undefined;
+    if (!row) return; // nothing (allowed) is waiting
+    const job = toJob(row);
     g.__running!++;
-    run(toJob(row)).finally(() => {
+    if (job.siteId) g.__runningSite!++;
+    run(job).finally(() => {
       g.__running!--;
+      if (job.siteId) g.__runningSite!--;
       pump();
     });
   }
@@ -159,13 +192,25 @@ async function run(job: Job) {
     // only holds the job's status. (Reports are large and only ever read whole.)
     await writeFile(path.join(outDir, "report.json"), JSON.stringify(report));
     sql().done.run(Date.now(), job.id);
+    finished(job, report);
   } catch (e) {
     // Only show messages we wrote ourselves; never leak internal errors to visitors.
     const message = e instanceof ScanError ? e.message : "Something went wrong while scanning this page.";
     if (!(e instanceof ScanError)) console.error(`Scan ${job.id} failed:`, e);
     sql().failed.run(message, Date.now(), job.id);
+    finished(job, null);
   } finally {
     clearTimeout(timer);
+  }
+}
+
+function finished(job: Job, report: ScanReport | null) {
+  for (const fn of g.__finishedListeners!) {
+    try {
+      fn(job, report);
+    } catch (e) {
+      console.error("Finished-listener failed:", e);
+    }
   }
 }
 
@@ -176,6 +221,7 @@ async function cleanUp() {
     await rm(path.join(SCANS_DIR, id), { recursive: true, force: true });
     sql().remove.run(id);
   }
+  sql().oldSites.run(cutoff);
 }
 
 /** Read a finished report from disk. */

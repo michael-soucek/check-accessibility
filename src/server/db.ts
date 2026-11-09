@@ -51,7 +51,28 @@ function open(): DatabaseSync {
     );
     CREATE INDEX IF NOT EXISTS rate_hits_ip ON rate_hits (ip_hash, at);
     CREATE INDEX IF NOT EXISTS rate_hits_at ON rate_hits (at);
+
+    -- Step 7a: one row per SITE scan. Its pages are ordinary rows in "scans"
+    -- that point back here through scans.site_id, so they share the queue,
+    -- the crash recovery and the clean-up with single-page scans.
+    CREATE TABLE IF NOT EXISTS sites (
+      id          TEXT PRIMARY KEY,
+      url         TEXT NOT NULL,              -- the start page
+      options     TEXT NOT NULL,              -- JSON, same as scans.options
+      page_limit  INTEGER NOT NULL,
+      status      TEXT NOT NULL CHECK (status IN ('running','done','error')),
+      error       TEXT,
+      discovery   TEXT,                       -- JSON: robots.txt rules + sitemap URLs, once fetched
+      expanded    INTEGER NOT NULL DEFAULT 0, -- 1 once the other pages have been queued
+      created_at  INTEGER NOT NULL,
+      finished_at INTEGER
+    );
   `);
+  // Upgrading an existing database: add the column if it isn't there yet.
+  // (SQLite has no "ADD COLUMN IF NOT EXISTS".)
+  const cols = db.prepare(`PRAGMA table_info(scans)`).all() as { name: string }[];
+  if (!cols.some((c) => c.name === "site_id")) db.exec(`ALTER TABLE scans ADD COLUMN site_id TEXT`);
+  db.exec(`CREATE INDEX IF NOT EXISTS scans_site ON scans (site_id, created_at)`);
   return db;
 }
 

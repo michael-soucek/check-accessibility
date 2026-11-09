@@ -403,3 +403,45 @@ Verified live:
 - **Accepted:** the app can reach our own Caddy through the Docker gateway (172.30.0.1:80/443).
   That's our own public website, which anyone can already reach, so it reveals nothing. Blocking
   it would need bridge-level filtering for no real gain.
+
+## Step 7a: site scans (2026-11-08)
+
+**What it does.** The form has a new choice, "Up to 10 pages of the site". The checker scans the
+start page, picks 9 more pages, scans them one by one, and shows one site report: the average
+and lowest score, problems ranked across the site, problems that are on every page ("fix once,
+fixed everywhere"), and a table of pages, each linking to its full page report and checklist.
+
+Files: `src/lib/crawl.ts` (choosing pages; robots.txt; sitemaps), `src/lib/siteReport.ts`
+(combining page reports), `src/server/sites.ts` (running a site scan), `src/server/safeFetch.ts`,
+`src/app/sites/[id]`, `src/app/api/sites`, `src/components/SiteProgress.tsx`,
+`src/components/report/SiteReport.tsx`.
+
+- **Choice: a sample of 10 pages, not the whole site.** Alternative: crawl everything. Why: each
+  page is a full browser scan (~15 s) on a free 2-CPU server; some sites have millions of pages.
+  And W3C's own evaluation method (WCAG-EM) samples too.
+- **Choice: a *structured* sample.** Pages are grouped by the shape of their address (first
+  folder + depth: every `/blog/2024/x` is one group), and we take one from each group in turn,
+  so we see the blog template, the contact form and the shop page, not 10 blog posts.
+  Pages in the start page's folder come first: someone who enters example.com/shop/ means the
+  shop. (First version didn't do this; the W3C demo scan wandered off to W3C's legal notice
+  while skipping the demo's own pages. Caught by a real test run, fixed, test added.)
+- **Choice: candidate pages come from the rendered start page's links plus the sitemap.** Links
+  are read by the real browser during the scan, so menus built by JavaScript count.
+- **Choice: be a polite crawler.** We follow robots.txt for the pages *we* choose (not for the
+  page the user typed: that's a person asking, like a browser). We never pick links that do
+  something (log out, add to cart, delete), and skip files (PDF, images, zips).
+- **Choice: site pages are ordinary scan jobs with a `site_id`.** Alternative: a separate
+  "crawl" worker. Why: they get the existing queue, timeouts, crash recovery and 30-day clean-up
+  for free. A site row only tracks the sample.
+- **Choice: fair queue.** Single-page scans always go first, and site pages may only use one of
+  the two scanner slots, so one person's 10-page scan never makes everyone else wait minutes.
+  A site scan costs 5 against the rate limit (2 per 10 minutes per visitor).
+- **Choice: `advance()` is idempotent and also runs when someone views the progress.** If the
+  server restarts mid-scan, the next poll moves the site scan on; it can't get stuck.
+  Queuing the sample is guarded by an atomic `UPDATE … WHERE expanded = 0`, so it never
+  happens twice.
+- **SSRF for robots.txt/sitemaps:** `safeFetchText` checks every redirect hop's address, caps
+  the size (reads in chunks, doesn't trust Content-Length) and the time.
+- Verified: real 10-page scan of the W3C demo site (all 7 demo pages + 3 others), every "where"
+  link lands on the right problem in the page report, self-check AAA PASS on the site report and
+  the form, no horizontal scrolling at 390 px. 98 tests.

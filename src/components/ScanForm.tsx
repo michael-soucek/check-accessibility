@@ -21,6 +21,7 @@ export function ScanForm() {
   const [version, setVersion] = useState<Version>("2.2");
   const [level, setLevel] = useState<Level>("AA");
   const [bestPractice, setBestPractice] = useState(false);
+  const [scope, setScope] = useState<"page" | "site">("page");
   const [error, setError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
 
@@ -30,14 +31,14 @@ export function ScanForm() {
     setError(null);
     setSending(true);
     try {
-      const res = await fetch("/api/scans", {
+      const res = await fetch(scope === "site" ? "/api/sites" : "/api/scans", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ url, version, level, bestPractice }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "Something went wrong.");
-      router.push(`/scans/${data.id}`);
+      router.push(scope === "site" ? `/sites/${data.id}` : `/scans/${data.id}`);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong.");
       setSending(false);
@@ -79,6 +80,19 @@ export function ScanForm() {
       </div>
 
       <div className="options">
+        <fieldset>
+          <legend>What to check</legend>
+          <div className="radio-row">
+            <label>
+              <input type="radio" name="scope" value="page" checked={scope === "page"} onChange={() => setScope("page")} />
+              Just this page
+            </label>
+            <label>
+              <input type="radio" name="scope" value="site" checked={scope === "site"} onChange={() => setScope("site")} />
+              Up to 10 pages of the site
+            </label>
+          </div>
+        </fieldset>
         <fieldset>
           <legend>WCAG version</legend>
           <div className="radio-row">

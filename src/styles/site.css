@@ -71,3 +71,4 @@ input[type="radio"], input[type="checkbox"] { width: 20px; height: 20px; accent-
 .check-item .radio-row { margin: 8px 0 4px; }
 .note-label { display: block; font-weight: 600; margin-top: 6px; }
 .check-item textarea { font: inherit; width: 100%; box-sizing: border-box; padding: 8px 10px; border: 2px solid var(--muted); background: var(--bg); color: var(--ink); }
+.site-progress { width: 100%; height: 12px; accent-color: var(--ink); margin: 12px 0; }

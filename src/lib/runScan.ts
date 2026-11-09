@@ -102,6 +102,7 @@ export type ScanReport = {
   rulesRun: number;
   warnings: string[]; // things the user should know, e.g. "this looks like a login page"
   pageScreenshot: string;
+  links?: string[]; // same-site links found on the page; a site scan picks its next pages from these
 };
 
 // ---- Helpers ---------------------------------------------------------------
@@ -350,6 +351,19 @@ export async function runScan(
     // The overview screenshot is nice to have, never essential: some heavy
     // pages refuse a capture. Don't let it fail the whole scan.
     await page.screenshot({ path: path.join(outDir, "page.png"), timeout: 10_000 }).catch(() => {});
+    // Same-site links, read from the RENDERED page (so links added by
+    // JavaScript count too). A site scan uses them to choose more pages.
+    const links = await page
+      .evaluate(() => {
+        const out = new Set<string>();
+        for (const a of Array.from(document.querySelectorAll<HTMLAnchorElement>("a[href]"))) {
+          if (a.host === location.host && /^https?:$/.test(a.protocol)) out.add(a.href.split("#")[0]);
+          if (out.size >= 300) break;
+        }
+        return [...out];
+      })
+      .catch(() => [] as string[]);
+
     progress(`Running ${rules.length} accessibility rules`);
     // Run exactly the chosen rules (not axe's level tags; see wcag.ts).
     const results = await new AxeBuilder({ page }).withRules(rules.map((r) => r.ruleId)).analyze();
@@ -471,6 +485,7 @@ export async function runScan(
       rulesRun: rules.length,
       warnings,
       pageScreenshot: "page.png",
+      links,
     };
   } finally {
     await browser.close();

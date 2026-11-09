@@ -23,14 +23,17 @@ const sql = statements((db) => ({
 
 const hashIp = (ip: string) => createHash("sha256").update(`a11y-rate:${ip}`).digest("hex").slice(0, 32);
 
-/** Returns 0 if allowed (and records the hit), else seconds until the next slot frees up. */
-export function rateLimit(ip: string, now = Date.now()): number {
+/**
+ * Returns 0 if allowed (and records the hit), else seconds until the next slot frees up.
+ * `cost`: a site scan (up to 10 pages) costs more than one page.
+ */
+export function rateLimit(ip: string, now = Date.now(), cost = 1): number {
   const since = now - WINDOW_MS;
   sql().prune.run(since); // old hits are useless; keep the table tiny
   const key = hashIp(ip);
   const { n, oldest } = sql().recent.get(key, since) as { n: number; oldest: number | null };
-  if (Number(n) >= MAX_PER_WINDOW) return Math.ceil((Number(oldest) + WINDOW_MS - now) / 1000);
-  sql().add.run(key, now);
+  if (Number(n) + cost > MAX_PER_WINDOW) return Math.max(1, Math.ceil((Number(oldest) + WINDOW_MS - now) / 1000));
+  for (let i = 0; i < cost; i++) sql().add.run(key, now);
   return 0;
 }
 
