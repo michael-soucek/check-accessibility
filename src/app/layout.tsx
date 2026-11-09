@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { SITE_NAME } from "@/lib/site";
+import { SITE_NAME, SITE_URL } from "@/lib/site";
 import { currentUser } from "@/server/auth";
 import { Analytics } from "@/components/Analytics";
 import "@/styles/base.css";
@@ -8,6 +8,8 @@ import "@/styles/report.css";
 import "@/styles/site.css";
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL), // makes canonical and social links absolute
+  alternates: { canonical: "./" },
   title: { default: `${SITE_NAME}: free WCAG website and PDF checker`, template: `%s | ${SITE_NAME}` },
   description:
     "Check any web page against WCAG 2.0, 2.1 or 2.2 at Level A, AA or AAA. See exactly where each problem is and how to fix it.",

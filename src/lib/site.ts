@@ -1,2 +1,3 @@
-// Site-wide settings. The product doesn't have a name yet; change it here.
+// Site-wide settings.
 export const SITE_NAME = "Accessibility Checker";
+export const SITE_URL = "https://checkaccessibility.org"; // the public address (sitemap, canonical links)
