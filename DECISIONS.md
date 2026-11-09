@@ -527,3 +527,26 @@ client ID (Web), redirect URI `https://<domain>/api/auth/callback/google`; GitHu
 Developer settings → OAuth Apps → New, callback `https://<domain>/api/auth/callback/github`.
 Then the IDs and secrets go in the server's `.env`. Best done once the real domain exists, since
 the addresses are registered with Google and GitHub.
+
+## Going live on checkaccessibility.org (2026-11-09)
+
+- **Domain: checkaccessibility.org** (Cloudflare Registrar). Chosen over wcagcheck.org because the
+  site is for the US *and* Europe: EU law names EN 301 549 (whose web chapter is WCAG 2.1 AA), US
+  law the ADA, the UK WCAG 2.2. Everyone, though, searches for "check accessibility". Region
+  pages (ADA, EAA, UK) will explain which WCAG level each law means.
+- **DNS only (grey cloud), not proxied by Cloudflare.** Through the proxy, every request would
+  come from a Cloudflare address, breaking the per-visitor rate limit (it trusts only the last
+  X-Forwarded-For entry, added by Caddy). Caddy gets its own Let's Encrypt certificate.
+  `www.` and the old sslip.io address redirect permanently, keeping the path, so old links work.
+- **Waited for public DNS before switching the server**, so Caddy wouldn't fail certificate
+  requests repeatedly and hit Let's Encrypt's failed-validation limit.
+- **Email: Resend**, domain verified with DKIM (TXT `resend._domainkey`), SPF/bounce CNAMEs
+  (`send`, `rsend`) and a monitoring-only DMARC (`p=none`). Added by hand rather than Resend's
+  "auto configure", which would give Resend permanent write access to the DNS.
+- **Secrets never touch the repo or the chat**: `deploy/set-secret.sh` reads a value at a hidden
+  prompt and sends it over SSH on stdin into the server's `.env` (mode 600).
+- **Analytics: Cloudflare Web Analytics.** Free, no cookies, no personal data, so no cookie
+  banner (good for GDPR, and cookie banners are often accessibility failures themselves).
+  Vercel Analytics wasn't an option (we're not on Vercel). The script is **not** loaded on
+  `/signin/verify`, because that page's address contains the one-time sign-in token and the
+  analytics script reports page addresses.

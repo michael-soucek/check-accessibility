@@ -24,6 +24,8 @@ services:
       # Email for sign-in links (step 7b). Empty = sign-in switched off.
       RESEND_API_KEY: ${RESEND_API_KEY:-}
       MAIL_FROM: ${MAIL_FROM:-}
+      # Cloudflare Web Analytics site id (public; it's in every page). Empty = no analytics.
+      CF_ANALYTICS_TOKEN: ${CF_ANALYTICS_TOKEN:-}
       # "Continue with Google / GitHub". Empty = that button is hidden.
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { SITE_NAME } from "@/lib/site";
 import { currentUser } from "@/server/auth";
+import { Analytics } from "@/components/Analytics";
 import "@/styles/base.css";
 import "@/styles/report.css";
 import "@/styles/site.css";
@@ -51,6 +52,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             </p>
           </div>
         </footer>
+        <Analytics token={process.env.CF_ANALYTICS_TOKEN} />
       </body>
     </html>
   );
