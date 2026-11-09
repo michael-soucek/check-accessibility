@@ -445,3 +445,49 @@ Files: `src/lib/crawl.ts` (choosing pages; robots.txt; sitemaps), `src/lib/siteR
 - Verified: real 10-page scan of the W3C demo site (all 7 demo pages + 3 others), every "where"
   link lands on the right problem in the page report, self-check AAA PASS on the site report and
   the form, no horizontal scrolling at 390 px. 98 tests.
+
+## Step 7b: accounts with email sign-in links (2026-11-09)
+
+**What it does.** "Sign in" in the menu: type your email, get a link, press "Sign in". The first
+sign-in creates the account. Signed in, every scan you start is listed under "Your scans", and
+the manual checklist saves to your account instead of the browser (answers already in the
+browser move over automatically). You can sign out, and delete your account.
+
+Files: `src/server/auth.ts`, `src/server/mail.ts`, `src/server/history.ts`, `src/app/signin`,
+`src/app/account`, `src/app/api/auth/*`, `src/app/api/checklist/[id]`.
+
+- **Choice: email links, no passwords** (the user's choice of three; passkeys and
+  email+password were the others). Nothing to leak or forget; the inbox is the key, as it
+  already is for "forgot password" on most sites. Cost: needs an email-sending service and a
+  domain we own (see "To switch it on").
+- **Tokens and sessions are stored only as SHA-256 hashes.** A copy of the database can't be
+  used to sign in. Tokens are 256 random bits, work once (marked used in the same SQL statement
+  that checks them, so two simultaneous clicks can't both succeed) and expire in 15 minutes.
+- **The link opens a page with a "Sign in" button; only the button (a POST) uses the token.**
+  Why: Outlook "Safe Links" and corporate email scanners open every link in an email; if opening
+  it signed you in, the scanner would burn your one-time link.
+- **Links are built from the configured `PUBLIC_URL`, never from the request's Host header.**
+  Otherwise an attacker could request a link for *your* email with a forged Host, and the link
+  in your inbox would send your token to their server ("host header injection").
+- **Cookie: HttpOnly, Secure, SameSite=Lax, 30 days. Plus an Origin check on every POST/PUT.**
+  Two independent defences against cross-site request forgery.
+- **Abuse limits:** 3 links per email address per hour (so nobody can flood a stranger's inbox),
+  and a per-visitor limit in its own bucket, separate from scans.
+- **Retention:** scans of signed-in users are kept a year; anonymous ones 30 days.
+- **Deleting an account** removes the user, sessions and checklist answers (database foreign keys
+  with ON DELETE CASCADE). Scan reports stay, unlinked, because others may hold their links.
+  Confirmation is typing DELETE, not a browser pop-up.
+- **Checklist answers are cleaned on the server** (`cleanAnswers`, only real criteria and the
+  three allowed values, notes capped), never stored as sent.
+- Verified in a real browser: sign in, opening the link alone doesn't sign in, a used link fails
+  in another browser, a scan appears in history with its score, checklist answers save to the
+  account and load in another signed-in session, a forged cross-site sign-out gets 403, wrong
+  delete confirmation keeps the account, account deletion leaves 0 users/sessions/answers.
+  Accessibility (WCAG 2.2 AAA + best practices): sign-in, check-email, verify and account pages
+  all pass. 106 tests.
+
+**To switch it on for real** (the user's part, then mine): buy a domain; create a free Resend
+account; verify the domain in Resend (adds DNS records); put `RESEND_API_KEY` and
+`MAIL_FROM="Accessibility Checker <signin@domain>"` in the server's `.env`, change `DOMAIN`,
+point the domain's DNS at 147.224.161.139, and redeploy. Until then the live site says sign-in
+isn't switched on yet; locally, `MAIL_LOG_LINKS=1 npm start` prints links to the log.

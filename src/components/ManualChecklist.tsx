@@ -8,48 +8,104 @@
 // combines both: one failure anywhere means "does not conform"; only a
 // fully checked list with no failures means "conforms" (by your judgment).
 //
-// Answers are saved in this browser (localStorage), per scan, until
-// accounts arrive (step 7). Nothing is sent to the server.
+// Where answers are saved:
+//  - not signed in: in this browser only (localStorage), per scan
+//  - signed in (step 7b): in your account, so they follow you to other
+//    computers. Answers already in this browser are moved into the account
+//    the first time you open the scan signed in.
 //
 // Accessibility: each criterion is a <fieldset> whose <legend> holds a real
 // heading, so screen-reader users can jump between criteria by heading and
 // hear the criterion name on every radio button.
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { CriterionResult } from "@/lib/conformance";
 import { STATUS_LABEL } from "@/lib/conformance";
 import type { Level } from "@/lib/levels";
 import { MANUAL_TESTS } from "@/data/manualTests";
 import { cleanAnswers, combine, needsPerson, RESULT_LABEL, toCsv, type Answers, type ManualResult } from "@/lib/manualReview";
 
-type Props = { id: string; url: string; version: string; level: Level; criteria: CriterionResult[] };
+type Props = { id: string; url: string; version: string; level: Level; criteria: CriterionResult[]; signedIn?: boolean };
 
 const CHOICES: (ManualResult | "unchecked")[] = ["unchecked", "pass", "fail", "na"];
 
-export function ManualChecklist({ id, url, version, level, criteria }: Props) {
+export function ManualChecklist({ id, url, version, level, criteria, signedIn = false }: Props) {
   const key = `a11y-checklist:${id}`;
   const [answers, setAnswers] = useState<Answers>({});
+  const [saveState, setSaveState] = useState<"" | "saving" | "saved" | "failed">("");
+  const saveTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const [confirmClear, setConfirmClear] = useState(false);
   const list = useMemo(() => needsPerson(criteria), [criteria]);
   const review = combine(criteria, answers, version, level);
 
-  // Load saved answers after the first render (the server can't see them).
-  useEffect(() => {
+  const nums = useMemo(() => new Set(criteria.map((c) => c.num)), [criteria]);
+  const local = (): Answers => {
     try {
       const raw = localStorage.getItem(key);
-      if (raw) setAnswers(cleanAnswers(JSON.parse(raw), new Set(criteria.map((c) => c.num))));
+      return raw ? cleanAnswers(JSON.parse(raw), nums) : {};
     } catch {
-      /* private mode or blocked storage: the checklist still works, it just won't be remembered */
+      return {}; // private mode or blocked storage: the checklist still works, it just won't be remembered
     }
-  }, [key, criteria]);
+  };
+
+  async function putToAccount(next: Answers): Promise<boolean> {
+    try {
+      const res = await fetch(`/api/checklist/${id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(next),
+      });
+      return res.ok;
+    } catch {
+      return false;
+    }
+  }
+
+  // Load saved answers after the first render (the server page doesn't include them).
+  useEffect(() => {
+    if (!signedIn) {
+      setAnswers(local());
+      return;
+    }
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetch(`/api/checklist/${id}`, { cache: "no-store" });
+        const data = await res.json();
+        if (cancelled) return;
+        if (data.answers) setAnswers(cleanAnswers(data.answers, nums));
+        else {
+          // Nothing in the account yet: move this browser's answers in, if any.
+          const fromBrowser = local();
+          if (Object.keys(fromBrowser).length && (await putToAccount(fromBrowser))) {
+            setAnswers(fromBrowser);
+            try {
+              localStorage.removeItem(key);
+            } catch {}
+          }
+        }
+      } catch {
+        if (!cancelled) setSaveState("failed");
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key, nums, signedIn, id]);
 
   function save(next: Answers) {
     setAnswers(next);
-    try {
-      localStorage.setItem(key, JSON.stringify(next));
-    } catch {
-      /* see above */
+    if (!signedIn) {
+      try {
+        localStorage.setItem(key, JSON.stringify(next));
+      } catch {}
+      return;
     }
+    // Typing a note changes the answers on every key press; wait for a pause before saving.
+    setSaveState("saving");
+    clearTimeout(saveTimer.current);
+    saveTimer.current = setTimeout(async () => setSaveState((await putToAccount(next)) ? "saved" : "failed"), 700);
   }
 
   function set(num: string, change: { result?: ManualResult | "unchecked"; note?: string }) {
@@ -89,9 +145,16 @@ export function ManualChecklist({ id, url, version, level, criteria }: Props) {
         above).
       </p>
       <p className="hint">
-        Your answers are saved in this browser only, for this scan. They aren’t sent anywhere. Tools you may need: a
-        keyboard, browser zoom, and a free screen reader (VoiceOver on Mac and iPhone, NVDA on Windows,
-        TalkBack on Android).
+        {signedIn ? (
+          <>Your answers are saved to your account.</>
+        ) : (
+          <>
+            Your answers are saved in this browser only, for this scan. <a href="/signin">Sign in</a> to keep them in
+            your account.
+          </>
+        )}{" "}
+        Tools you may need: a keyboard, browser zoom, and a free screen reader (VoiceOver on Mac and iPhone, NVDA on
+        Windows, TalkBack on Android).
       </p>
 
       <div className={`checklist-result st-${review.state}`}>
@@ -102,6 +165,17 @@ export function ManualChecklist({ id, url, version, level, criteria }: Props) {
           {review.manualFails > 0 && `, ${review.manualFails} marked as failing`}.
         </p>
         <progress max={review.total} value={review.checked} aria-label="Criteria checked" />
+        {signedIn && (
+          <p className="muted small" role="status">
+            {saveState === "saving"
+              ? "Saving…"
+              : saveState === "saved"
+                ? "Saved to your account."
+                : saveState === "failed"
+                  ? "Couldn’t save to your account. Check your connection; your answers are still on this page."
+                  : ""}
+          </p>
+        )}
         <div className="checklist-actions">
           <button type="button" className="button secondary" onClick={download}>
             Download results (CSV)

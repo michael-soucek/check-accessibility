@@ -18,6 +18,12 @@ services:
     # Public DNS servers. Our firewall blocks the app from every private
     # address, and Oracle's own DNS server sits on one (169.254.169.254).
     dns: [1.1.1.1, 8.8.8.8]
+    environment:
+      # Sign-in links are built from this, never from the request (see auth.ts).
+      PUBLIC_URL: https://${DOMAIN}
+      # Email for sign-in links (step 7b). Empty = sign-in switched off.
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      MAIL_FROM: ${MAIL_FROM:-}
     networks:
       web:
         ipv4_address: 172.30.0.10 # fixed, so the firewall can single it out

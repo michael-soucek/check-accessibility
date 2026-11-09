@@ -67,12 +67,52 @@ function open(): DatabaseSync {
       created_at  INTEGER NOT NULL,
       finished_at INTEGER
     );
+
+    -- Step 7b: accounts. Sign-in is by emailed link; there are no passwords.
+    CREATE TABLE IF NOT EXISTS users (
+      id         TEXT PRIMARY KEY,
+      email      TEXT NOT NULL UNIQUE,        -- lower-cased
+      created_at INTEGER NOT NULL
+    );
+    -- One row per emailed sign-in link. We store a HASH of the token, never
+    -- the token itself: someone who copies the database can't sign in with it.
+    CREATE TABLE IF NOT EXISTS login_tokens (
+      token_hash TEXT PRIMARY KEY,
+      email      TEXT NOT NULL,
+      created_at INTEGER NOT NULL,
+      expires_at INTEGER NOT NULL,
+      used_at    INTEGER                      -- each link works once
+    );
+    CREATE INDEX IF NOT EXISTS login_tokens_email ON login_tokens (email, created_at);
+    -- One row per signed-in browser. Again only the hash of the cookie value.
+    CREATE TABLE IF NOT EXISTS sessions (
+      id_hash    TEXT PRIMARY KEY,
+      user_id    TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      created_at INTEGER NOT NULL,
+      expires_at INTEGER NOT NULL
+    );
+    -- Step 8's checklist answers, saved to the account instead of the browser.
+    CREATE TABLE IF NOT EXISTS checklist_answers (
+      user_id    TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      scan_id    TEXT NOT NULL,
+      answers    TEXT NOT NULL,               -- JSON, cleaned by cleanAnswers()
+      updated_at INTEGER NOT NULL,
+      PRIMARY KEY (user_id, scan_id)
+    );
   `);
-  // Upgrading an existing database: add the column if it isn't there yet.
+  db.exec(`PRAGMA foreign_keys = ON`);
+  // Upgrading an existing database: add columns that aren't there yet.
   // (SQLite has no "ADD COLUMN IF NOT EXISTS".)
-  const cols = db.prepare(`PRAGMA table_info(scans)`).all() as { name: string }[];
-  if (!cols.some((c) => c.name === "site_id")) db.exec(`ALTER TABLE scans ADD COLUMN site_id TEXT`);
+  const addColumn = (table: string, col: string, type: string) => {
+    const cols = db.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[];
+    if (!cols.some((c) => c.name === col)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${col} ${type}`);
+  };
+  addColumn("scans", "site_id", "TEXT");
+  addColumn("scans", "user_id", "TEXT"); // who started it, if signed in
+  addColumn("sites", "user_id", "TEXT");
   db.exec(`CREATE INDEX IF NOT EXISTS scans_site ON scans (site_id, created_at)`);
+  db.exec(`CREATE INDEX IF NOT EXISTS scans_user ON scans (user_id, created_at)`);
+  db.exec(`CREATE INDEX IF NOT EXISTS sites_user ON sites (user_id, created_at)`);
   return db;
 }
 

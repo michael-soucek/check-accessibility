@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { SITE_NAME } from "@/lib/site";
+import { currentUser } from "@/server/auth";
 import "@/styles/base.css";
 import "@/styles/report.css";
 import "@/styles/site.css";
@@ -11,7 +12,8 @@ export const metadata: Metadata = {
     "Check any web page against WCAG 2.0, 2.1 or 2.2 at Level A, AA or AAA. See exactly where each problem is and how to fix it.",
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const user = await currentUser();
   return (
     <html lang="en">
       <body>
@@ -23,13 +25,16 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <Link href="/" className="brand">
               {SITE_NAME}
             </Link>
-            <nav aria-label="Checkers">
+            <nav aria-label="Main">
               <ul className="nav">
                 <li>
                   <Link href="/">Web page</Link>
                 </li>
                 <li>
                   <Link href="/pdf">PDF</Link>
+                </li>
+                <li className="nav-account">
+                  {user ? <Link href="/account">Your scans</Link> : <Link href="/signin">Sign in</Link>}
                 </li>
               </ul>
             </nav>

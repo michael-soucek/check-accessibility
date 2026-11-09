@@ -41,6 +41,7 @@ const MAX_SITE_PAGES_AT_ONCE = 1;
 const SCAN_TIMEOUT_MS = 90_000; // hard limit per scan, whatever happens inside
 const MAX_ATTEMPTS = 2; // a page that keeps killing the server gets one retry, not an endless loop
 const KEEP_DAYS = 30; // reports and screenshots are deleted after this, so the disk never fills up
+const KEEP_DAYS_SIGNED_IN = 365; // an account is a promise to keep your history
 export const SCANS_DIR = path.join(process.cwd(), "data", "scans");
 
 type Row = {
@@ -72,8 +73,8 @@ const toJob = (r: Row, position = 0): Job => ({
 // values are never pasted into the SQL text.
 const sql = statements((db) => ({
   insert: db.prepare(
-    `INSERT INTO scans (id, url, options, status, progress, created_at, site_id)
-     VALUES (?, ?, ?, 'queued', 'Waiting to start', ?, ?)`,
+    `INSERT INTO scans (id, url, options, status, progress, created_at, site_id, user_id)
+     VALUES (?, ?, ?, 'queued', 'Waiting to start', ?, ?, ?)`,
   ),
   get: db.prepare(`SELECT * FROM scans WHERE id = ?`),
   // Place in line for a single-page scan: only single-page scans go before it.
@@ -105,9 +106,13 @@ const sql = statements((db) => ({
      WHERE status = 'running' AND attempts >= ?`,
   ),
   requeue: db.prepare(`UPDATE scans SET status = 'queued', progress = 'Waiting to start' WHERE status = 'running'`),
-  old: db.prepare(`SELECT id FROM scans WHERE created_at < ? AND status IN ('done','error')`),
+  // Anonymous scans are kept KEEP_DAYS; scans belonging to an account, KEEP_DAYS_SIGNED_IN.
+  old: db.prepare(
+    `SELECT id FROM scans WHERE status IN ('done','error')
+       AND ((user_id IS NULL AND created_at < ?) OR created_at < ?)`,
+  ),
   remove: db.prepare(`DELETE FROM scans WHERE id = ?`),
-  oldSites: db.prepare(`DELETE FROM sites WHERE created_at < ?`),
+  oldSites: db.prepare(`DELETE FROM sites WHERE (user_id IS NULL AND created_at < ?) OR created_at < ?`),
 }));
 
 const g = globalThis as unknown as {
@@ -125,9 +130,9 @@ export function onJobFinished(fn: (job: Job, report: ScanReport | null) => void)
   g.__finishedListeners!.push(fn);
 }
 
-export function createJob(url: string, options: ScanOptions, siteId: string | null = null): Job {
+export function createJob(url: string, options: ScanOptions, siteId: string | null = null, userId: string | null = null): Job {
   const id = randomUUID(); // unguessable, so people can't browse each other's scans
-  sql().insert.run(id, url, JSON.stringify(options), Date.now(), siteId);
+  sql().insert.run(id, url, JSON.stringify(options), Date.now(), siteId, userId);
   pump();
   return getJob(id)!;
 }
@@ -216,12 +221,14 @@ function finished(job: Job, report: ScanReport | null) {
 
 /** Delete scans older than KEEP_DAYS, with their report and screenshots. */
 async function cleanUp() {
-  const cutoff = Date.now() - KEEP_DAYS * 24 * 60 * 60 * 1000;
-  for (const { id } of sql().old.all(cutoff) as { id: string }[]) {
+  const day = 24 * 60 * 60 * 1000;
+  const cutoff = Date.now() - KEEP_DAYS * day;
+  const cutoffSignedIn = Date.now() - KEEP_DAYS_SIGNED_IN * day;
+  for (const { id } of sql().old.all(cutoff, cutoffSignedIn) as { id: string }[]) {
     await rm(path.join(SCANS_DIR, id), { recursive: true, force: true });
     sql().remove.run(id);
   }
-  sql().oldSites.run(cutoff);
+  sql().oldSites.run(cutoff, cutoffSignedIn);
 }
 
 /** Read a finished report from disk. */

@@ -10,6 +10,7 @@ import { ScanProgress } from "@/components/ScanProgress";
 import { FocusReport } from "@/components/FocusReport";
 import { ManualChecklist } from "@/components/ManualChecklist";
 import { getJob, readReport } from "@/server/jobs";
+import { currentUser } from "@/server/auth";
 
 export const dynamic = "force-dynamic";
 
@@ -31,6 +32,7 @@ export default async function ScanPage({ params }: PageProps<"/scans/[id]">) {
           version={report.target.version}
           level={report.target.level}
           criteria={report.criteria}
+          signedIn={!!(await currentUser())}
         />
         <FocusReport id={id} />
       </>

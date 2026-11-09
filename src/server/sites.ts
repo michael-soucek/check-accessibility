@@ -28,6 +28,7 @@ type SiteRow = {
   url: string;
   options: string;
   page_limit: number;
+  user_id: string | null;
   status: "running" | "done" | "error";
   error: string | null;
   discovery: string | null;
@@ -38,7 +39,7 @@ type PageRow = { id: string; url: string; status: SitePage["status"]; error: str
 
 const sql = statements((db) => ({
   insert: db.prepare(
-    `INSERT INTO sites (id, url, options, page_limit, status, created_at) VALUES (?, ?, ?, ?, 'running', ?)`,
+    `INSERT INTO sites (id, url, options, page_limit, status, created_at, user_id) VALUES (?, ?, ?, ?, 'running', ?, ?)`,
   ),
   get: db.prepare(`SELECT * FROM sites WHERE id = ?`),
   pages: db.prepare(`SELECT id, url, status, error FROM scans WHERE site_id = ? ORDER BY created_at, id`),
@@ -52,11 +53,11 @@ const sql = statements((db) => ({
 const g = globalThis as unknown as { __discovering?: Map<string, Promise<Discovery>>; __sitesHooked?: boolean };
 g.__discovering ??= new Map();
 
-export function createSite(url: string, options: ScanOptions): string {
+export function createSite(url: string, options: ScanOptions, userId: string | null = null): string {
   hook();
   const id = randomUUID();
-  sql().insert.run(id, url, JSON.stringify(options), SITE_PAGE_LIMIT, Date.now());
-  createJob(url, options, id);
+  sql().insert.run(id, url, JSON.stringify(options), SITE_PAGE_LIMIT, Date.now(), userId);
+  createJob(url, options, id, userId);
   const p = discover(url).then((d) => {
     sql().saveDiscovery.run(JSON.stringify(d), id);
     return d;
@@ -131,7 +132,7 @@ export async function advance(siteId: string): Promise<void> {
         .filter((u): u is string => u !== null);
       const sample = pickPages(start, found, site.page_limit, discovery.robots).slice(1);
       const options = JSON.parse(site.options) as ScanOptions;
-      for (const u of sample) createJob(u, options, siteId);
+      for (const u of sample) createJob(u, options, siteId, site.user_id);
       if (sample.length === 0) sql().finish.run("done", null, Date.now(), siteId);
       return;
     }
