@@ -75,3 +75,6 @@ input[type="radio"], input[type="checkbox"] { width: 20px; height: 20px; accent-
 .break { overflow-wrap: anywhere; }
 .danger-zone { border: 2px solid var(--critical); padding: 16px; margin: 12px 0 0; }
 .nav-account { margin-left: 8px; }
+.oauth-buttons { list-style: none; padding: 0; margin: 24px 0 8px; display: flex; flex-direction: column; gap: 10px; max-width: 360px; }
+.oauth-buttons .button { display: block; text-align: center; text-decoration: none; }
+.or { color: var(--muted); margin: 16px 0 0; }

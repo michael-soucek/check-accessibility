@@ -91,6 +91,16 @@ function open(): DatabaseSync {
       created_at INTEGER NOT NULL,
       expires_at INTEGER NOT NULL
     );
+    -- "Continue with Google / GitHub": which outside account belongs to which
+    -- user. Matched by the provider's permanent id ("subject"), because
+    -- people can change the email address on their Google or GitHub account.
+    CREATE TABLE IF NOT EXISTS identities (
+      provider   TEXT NOT NULL,               -- 'google' | 'github'
+      subject    TEXT NOT NULL,               -- the provider's id for this person
+      user_id    TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      created_at INTEGER NOT NULL,
+      PRIMARY KEY (provider, subject)
+    );
     -- Step 8's checklist answers, saved to the account instead of the browser.
     CREATE TABLE IF NOT EXISTS checklist_answers (
       user_id    TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,

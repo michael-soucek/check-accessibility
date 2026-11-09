@@ -86,12 +86,28 @@ export function redeemToken(token: string, now = Date.now()): { sessionValue: st
   if (!/^[A-Za-z0-9_-]{43}$/.test(token)) return null;
   const row = sql().useToken.get(now, sha256(token), now) as { email: string } | undefined;
   if (!row) return null;
-  sql().addUser.run(randomUUID(), row.email, now); // first sign-in creates the account
-  const u = sql().userByEmail.get(row.email) as { id: string; email: string; created_at: number };
+  return startSession(userForEmail(row.email, now), now);
+}
+
+/** The account for a VERIFIED email address, created on first sign-in. */
+export function userForEmail(email: string, now = Date.now()): User {
+  sql().addUser.run(randomUUID(), email, now);
+  const u = sql().userByEmail.get(email) as { id: string; email: string; created_at: number };
+  return { id: u.id, email: u.email, createdAt: u.created_at };
+}
+
+/** Sign a user in: a new random session, stored only as a hash. Every sign-in method ends here. */
+export function startSession(user: User, now = Date.now()): { sessionValue: string; user: User } {
   const sessionValue = randomToken();
   sql().pruneSessions.run(now);
-  sql().addSession.run(sha256(sessionValue), u.id, now, now + SESSION_DAYS * 24 * 60 * 60 * 1000);
-  return { sessionValue, user: { id: u.id, email: u.email, createdAt: u.created_at } };
+  sql().addSession.run(sha256(sessionValue), user.id, now, now + SESSION_DAYS * 24 * 60 * 60 * 1000);
+  return { sessionValue, user };
+}
+
+/** The Set-Cookie header value for a new session. */
+export function sessionSetCookie(value: string): string {
+  const c = sessionCookie(value);
+  return `${c.name}=${c.value}; Path=${c.path}; Max-Age=${c.maxAge}; HttpOnly; SameSite=Lax${c.secure ? "; Secure" : ""}`;
 }
 
 export function userForSession(value: string | undefined, now = Date.now()): User | null {

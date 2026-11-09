@@ -6,7 +6,7 @@
 // your one-time link before you clicked it. So the link opens a page with a
 // "Sign in" button, and only pressing it (a POST) uses the token.
 
-import { redeemToken, sessionCookie, publicUrl } from "@/server/auth";
+import { publicUrl, redeemToken, sessionSetCookie } from "@/server/auth";
 
 export async function POST(request: Request) {
   const form = await request.formData().catch(() => null);
@@ -14,10 +14,6 @@ export async function POST(request: Request) {
   const result = redeemToken(token);
   if (!result) return Response.redirect(`${publicUrl()}/signin?expired=1`, 303);
   const res = new Response(null, { status: 303, headers: { Location: `${publicUrl()}/account` } });
-  const c = sessionCookie(result.sessionValue);
-  res.headers.append(
-    "Set-Cookie",
-    `${c.name}=${c.value}; Path=${c.path}; Max-Age=${c.maxAge}; HttpOnly; SameSite=Lax${c.secure ? "; Secure" : ""}`,
-  );
+  res.headers.append("Set-Cookie", sessionSetCookie(result.sessionValue));
   return res;
 }

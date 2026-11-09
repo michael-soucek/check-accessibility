@@ -491,3 +491,39 @@ account; verify the domain in Resend (adds DNS records); put `RESEND_API_KEY` an
 `MAIL_FROM="Accessibility Checker <signin@domain>"` in the server's `.env`, change `DOMAIN`,
 point the domain's DNS at 147.224.161.139, and redeploy. Until then the live site says sign-in
 isn't switched on yet; locally, `MAIL_LOG_LINKS=1 npm start` prints links to the log.
+
+### Step 7b addendum: "Continue with Google" and "Continue with GitHub" (2026-11-09)
+
+- **Choice: add OAuth to our own sign-in, not switch to Supabase** (which the user's language
+  sites use). Why: those sites have no database of their own (Vercel), so Supabase gives them
+  one plus sign-in. Here accounts would then live on Supabase's servers and scans/checklists on
+  ours, two systems to keep in sync. Same visitor experience, one system.
+- **Choice: Google and GitHub; not Apple** (needs a $99/year Apple developer account) for now.
+  GitHub because the people fixing accessibility problems are mostly developers.
+- **No OAuth library**: two providers, each a few URLs, in `src/server/oauth.ts`. Easier to
+  explain line by line in an interview than a framework.
+- **Security details:**
+  - `state` in a short-lived HttpOnly cookie, checked on return: stops "login CSRF" (an
+    attacker slipping a code from *their* Google account into *your* browser, so your scans land
+    in their account).
+  - PKCE for Google: an intercepted code is useless without the verifier only our server has.
+  - Only *verified* emails count. GitHub lets you add any address to your account unverified;
+    trusting that would let someone add your email and sign in as you.
+  - Google's ID token comes straight from Google's token endpoint over HTTPS in answer to our own
+    request, so (as OpenID Connect allows) we don't verify its signature, but we do check it's
+    for our app (`aud`), from Google (`iss`), not expired, and the email is verified.
+  - Accounts are matched by the provider's permanent id (`identities` table), not by email, so
+    changing your Gmail address doesn't lock you out. A *new* identity joins the account with
+    the same verified email, so Google, GitHub and email links all reach one account.
+- Minimal permissions: Google `openid email`, GitHub `user:email`. We never see contacts,
+  repositories or anything else.
+- A provider without keys in `.env` shows no button. Tested with faked Google/GitHub replies
+  (8 tests: wrong state, wrong app, expired, unverified, account linking, changed email) and on
+  the real pages: forged return → error page, "Cancel" → friendly message, page passes WCAG
+  2.2 AAA. 114 tests.
+
+**To switch on (user's part):** Google Cloud console → APIs & Services → Credentials → OAuth
+client ID (Web), redirect URI `https://<domain>/api/auth/callback/google`; GitHub → Settings →
+Developer settings → OAuth Apps → New, callback `https://<domain>/api/auth/callback/github`.
+Then the IDs and secrets go in the server's `.env`. Best done once the real domain exists, since
+the addresses are registered with Google and GitHub.
