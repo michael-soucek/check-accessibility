@@ -367,3 +367,39 @@ unit-tested), `src/components/ManualChecklist.tsx` (the page part).
   PASS. No horizontal scrolling at 390 px.
 - **Not done (yet):** the PDF report's 8 manual checks are still a plain list; they could get
   the same treatment later.
+
+### The site is live (2026-11-08)
+
+**https://147-224-161-139.sslip.io** on the Oracle server (Ubuntu 24.04, ARM, 2 CPU / 12 GB,
+50 GB disk, Chicago). sslip.io is a free service that turns an IP address into a host name, so
+Caddy could get a real HTTPS certificate before we own a domain. When we buy one, only `DOMAIN`
+in the server's `.env` changes.
+
+What went wrong getting here, and the fixes (good interview material: every one was caught by
+a check, none reached users):
+- **The retry script launched 6 servers instead of 1.** With `--wait-for-state`, the CLI prints
+  "Action completed. Waiting…" before the server id, and the script only accepted output that
+  *started* with the id, so it never saw its own success. It ran over the free CPU limit for
+  about 10 minutes (a few cents); the extras were stopped at once and then deleted with the
+  user's OK. Fix: match the id anywhere in the output. Lesson: when a loop creates things that
+  cost money, check "does one already exist?" before every attempt, not once per round.
+- **The server couldn't be reached.** The subnet's route table was empty: no route to the
+  internet gateway (the script's route step had run during the first, failed sign-in). Fixed by
+  adding the 0.0.0.0/0 → internet gateway route.
+- **The first build failed on the server.** `rsync --exclude data` skipped *every* folder named
+  `data`, including `src/data` with the WCAG files. Fix: `--exclude /data` (top level only).
+  The build stopping was the safety net working: the Dockerfile runs typecheck and tests first.
+- **The second build failed too.** Next.js generates the `PageProps`/`RouteContext` types during
+  a build; the Mac had them left over, a clean server didn't. Fix: `next typegen` before `tsc`
+  in the Dockerfile. Lesson: "works on my machine" is exactly what a clean build catches.
+
+Verified live:
+- HTTPS with HTTP/2 and HTTP/3, http:// redirects to https://, all security headers present.
+- A real scan through the public site: W3C's "bad" demo scores 58, same as locally.
+- The website refuses `http://169.254.169.254/` (Oracle's internal metadata address).
+- The kernel firewall, tested with raw connections from inside the app container: Oracle
+  metadata (169.254.169.254), the server's private address, the network's DNS (10.0.0.1) and the
+  host's SSH are all refused; the public internet works.
+- **Accepted:** the app can reach our own Caddy through the Docker gateway (172.30.0.1:80/443).
+  That's our own public website, which anyone can already reach, so it reveals nothing. Blocking
+  it would need bridge-level filtering for no real gain.

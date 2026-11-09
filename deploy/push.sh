@@ -10,7 +10,7 @@ SERVER="${1:?Usage: sh deploy/push.sh ubuntu@<server-ip>}"
 KEY="${SSH_KEY:-$HOME/.ssh/oracle_a11y}"
 
 rsync -az --delete -e "ssh -i $KEY" \
-  --exclude node_modules --exclude .next --exclude data --exclude output \
+  --exclude /node_modules --exclude /.next --exclude /data --exclude /output \
   --exclude .git --exclude .env --exclude '*.tsbuildinfo' --exclude next-env.d.ts --exclude .DS_Store \
   ./ "$SERVER:accessibility-checker/"
 

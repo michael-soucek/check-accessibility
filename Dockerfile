@@ -20,7 +20,7 @@ COPY package.json package-lock.json ./
 RUN npm ci
 COPY . .
 # A deploy only goes ahead if the types check and every test passes.
-RUN npx tsc && npx vitest run && npx next build
+RUN npx next typegen && npx tsc && npx vitest run && npx next build
 # Then drop the dev-only tools (TypeScript, Vitest…) to keep the image small.
 RUN npm prune --omit=dev
 
