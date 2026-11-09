@@ -42,6 +42,7 @@ services:
       - "443:443/udp" # HTTP/3
     environment:
       DOMAIN: ${DOMAIN:?Set DOMAIN in the .env file}
+      OLD_DOMAIN: ${OLD_DOMAIN:?Set OLD_DOMAIN in the .env file (a previous address to redirect)}
     volumes:
       - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy-data:/data # certificates
