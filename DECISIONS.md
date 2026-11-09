@@ -550,3 +550,8 @@ the addresses are registered with Google and GitHub.
   Vercel Analytics wasn't an option (we're not on Vercel). The script is **not** loaded on
   `/signin/verify`, because that page's address contains the one-time sign-in token and the
   analytics script reports page addresses.
+- **Google Search Console:** Domain property `sc-domain:checkaccessibility.org`, verified with a
+  TXT record added by hand (not by granting Google access to Cloudflare). Sitemap submitted;
+  homepage indexing requested (the account's daily request quota, shared with the other sites,
+  ran out before `/pdf`; the sitemap covers it anyway). `robots.txt` keeps people's scan
+  results, accounts and the API out of search; pages carry canonical links.
