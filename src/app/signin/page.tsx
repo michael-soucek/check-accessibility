@@ -5,7 +5,8 @@ import { currentUser } from "@/server/auth";
 import { signInAvailable } from "@/server/mail";
 import { enabledProviders, PROVIDER_NAME } from "@/server/oauth";
 
-export const metadata: Metadata = { title: "Sign in" };
+// A sign-in form has nothing to offer a searcher: kept out of the sitemap and the index.
+export const metadata: Metadata = { title: "Sign in", robots: { index: false, follow: true } };
 export const dynamic = "force-dynamic";
 
 export default async function SignInPage({ searchParams }: PageProps<"/signin">) {

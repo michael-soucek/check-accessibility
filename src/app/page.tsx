@@ -1,3 +1,4 @@
+import { AppSchema } from "@/components/AppSchema";
 import { ScanForm } from "@/components/ScanForm";
 import { automatableCriteria, criteriaInScope } from "@/lib/wcag";
 
@@ -8,6 +9,11 @@ export default function Home() {
 
   return (
     <>
+      <AppSchema
+        path="/"
+        name="WCAG website accessibility checker"
+        description="Check any web page against WCAG 2.0, 2.1 or 2.2 at Level A, AA or AAA, with where each problem is and how to fix it."
+      />
       <section className="hero" aria-labelledby="home-title">
         <h1 id="home-title">Check a web page against WCAG</h1>
         <p>

@@ -555,3 +555,7 @@ the addresses are registered with Google and GitHub.
   homepage indexing requested (the account's daily request quota, shared with the other sites,
   ran out before `/pdf`; the sitemap covers it anyway). `robots.txt` keeps people's scan
   results, accounts and the API out of search; pages carry canonical links.
+- **SEO clean-up (2026-11-12).** `/signin` left the sitemap and is now `noindex`: a sign-in form
+  has nothing for a searcher, and a sitemap should list only pages we want in results. The home
+  and PDF pages describe themselves as free tools with schema.org `WebApplication` data, built
+  only from our own constants, so search engines can show them as tools rather than articles.
