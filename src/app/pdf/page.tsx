@@ -1,12 +1,15 @@
 import type { Metadata } from "next";
 import { AppSchema } from "@/components/AppSchema";
 import { PdfChecker } from "@/components/PdfChecker";
+import { pageMeta } from "@/lib/meta";
 
-export const metadata: Metadata = {
-  title: "PDF accessibility checker",
+export const metadata: Metadata = pageMeta({
+  title: "Free PDF Accessibility Checker (Runs in Your Browser)",
   description:
     "Check a PDF for accessibility: tags, title, language, image alt text, table headers, form fields. Runs in your browser; the file is never uploaded.",
-};
+  path: "/pdf",
+  absolute: true,
+});
 
 export default function PdfPage() {
   return (

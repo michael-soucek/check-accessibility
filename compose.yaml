@@ -9,7 +9,12 @@
 
 services:
   app:
-    build: .
+    build:
+      context: .
+      # Public pages are built once as static HTML, so the (public) analytics
+      # id must be known at build time too, not only when the app runs.
+      args:
+        CF_ANALYTICS_TOKEN: ${CF_ANALYTICS_TOKEN:-}
     restart: unless-stopped # come back after a crash or a server reboot
     init: true # reaps leftover Chromium processes
     shm_size: 1gb # Chromium needs more shared memory than Docker's 64 MB default

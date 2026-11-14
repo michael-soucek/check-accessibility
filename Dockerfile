@@ -19,6 +19,8 @@ FROM base AS build
 COPY package.json package-lock.json ./
 RUN npm ci
 COPY . .
+# Public pages are pre-rendered at build time, so they need the analytics id now.
+ARG CF_ANALYTICS_TOKEN=""
 # A deploy only goes ahead if the types check and every test passes.
 RUN npx next typegen && npx tsc && npx vitest run && npx next build
 # Then drop the dev-only tools (TypeScript, Vitest…) to keep the image small.

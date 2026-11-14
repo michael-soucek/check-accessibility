@@ -559,3 +559,26 @@ the addresses are registered with Google and GitHub.
   has nothing for a searcher, and a sitemap should list only pages we want in results. The home
   and PDF pages describe themselves as free tools with schema.org `WebApplication` data, built
   only from our own constants, so search engines can show them as tools rather than articles.
+
+### Explainer pages, share cards, static pages (2026-11-13)
+
+- **Content built only from what the scanner already uses.** `/rules/<axe rule>` (one per fix guide in
+  `fixes.ts`), `/wcag/<num>-<w3c id>` (one per criterion in W3C's data, with our manual test steps
+  and the axe rules that test it), `/contrast-checker` (the `contrast.ts` maths) and `/methodology`
+  (this file, in plain words). Data in `src/lib/content.ts`; counts are computed, and a test pins
+  them to the numbers above (26 of 86, 21 of 55). W3C's summaries are quoted, not paraphrased,
+  and marked as the opening sentence when the exceptions list is cut off. Alternative: write our own
+  plain-English summary of each criterion. Not done: 87 hand-written summaries are 87 chances to
+  misstate a requirement; the manual test steps are already our plain words.
+- **Reports link to our pages and keep the W3C/Deque links.** Links are absolute
+  (`https://checkaccessibility.org/...`) because the CLI writes the same report to a file.
+- **Public pages are static HTML.** The layout used to read the session cookie to choose "Sign in" or
+  "Your scans", which made every page dynamic. The header now asks `GET /api/auth/me` from the
+  browser; it shows "Sign in" until the answer comes, and `/signin` already sends a signed-in visitor
+  on to `/account`. Consequence: the analytics id is baked in at build time, so it's now also a
+  Docker build argument.
+- **robots.txt no longer blocks `/scans/` and `/sites/`.** They carry `noindex`, and a crawler can only
+  see that if it may fetch the page; a blocked URL can still be listed by its address alone.
+- **Favicon and share card** rendered from `src/app/icon.svg` by `scripts/make-icons.ts` (Playwright's
+  Chromium, no new dependency). Every page sets its own Open Graph title and URL (`src/lib/meta.ts`).
+- Self-check (WCAG 2.2 AAA + best practices) passes on the new pages; no sideways scrolling at 390 px.
