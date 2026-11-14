@@ -1,0 +1,1 @@
+Accessibility Checker: free WCAG checker for websites and PDFs. See where each problem is and how to fix it.
