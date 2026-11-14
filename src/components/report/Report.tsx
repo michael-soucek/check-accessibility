@@ -8,6 +8,13 @@
 import type { Instance, Issue, ScanReport } from "@/lib/runScan";
 import { STATUS_LABEL, type CriterionResult, type CriterionStatus } from "@/lib/conformance";
 import type { Score } from "@/lib/score";
+import { criterionSlugFromUrl, criterionUrl, ruleUrl } from "@/lib/slugs";
+
+// Our own explainer page for a criterion, or W3C's if the slug can't be worked out.
+const criterionHref = (c: { num: string; understandingUrl: string }) => {
+  const slug = criterionSlugFromUrl(c.num, c.understandingUrl);
+  return slug ? criterionUrl(slug) : c.understandingUrl;
+};
 
 const STATUS_ORDER: CriterionStatus[] = ["fail", "review", "passed-automated", "not-present", "manual"];
 const INSTANCES_SHOWN = 5;
@@ -129,10 +136,10 @@ function IssueSection({ issue, index, imageBase }: { issue: Issue; index: number
           {issue.criteria.map((c) => (
             <li key={c.num}>
               Fails WCAG success criterion{" "}
-              <a href={c.understandingUrl}>
+              <a href={criterionHref(c)}>
                 {c.num} {c.name}
               </a>{" "}
-              (Level {c.level})
+              (Level {c.level}; <a href={c.understandingUrl}>W3C: Understanding {c.num}</a>)
             </li>
           ))}
         </ul>
@@ -167,6 +174,11 @@ function IssueSection({ issue, index, imageBase }: { issue: Issue; index: number
         </div>
       )}
       <p>
+        {g && (
+          <>
+            <a href={ruleUrl(issue.ruleId)}>Fix guide for {issue.ruleId}</a> ·{" "}
+          </>
+        )}
         <a href={issue.helpUrl}>Full reference for this rule (Deque University)</a>
       </p>
       <h4>Where it happens on this page</h4>
@@ -230,7 +242,7 @@ function CriteriaTables({ criteria }: { criteria: CriterionResult[] }) {
                     return (
                       <tr key={c.num} className={`st-${c.status}`}>
                         <th scope="row">
-                          <a href={c.understandingUrl}>
+                          <a href={criterionHref(c)}>
                             {c.num} {c.name}
                           </a>
                           <span className="sc-summary">{c.summary}</span>
