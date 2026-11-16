@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { SITE_NAME, SITE_URL } from "@/lib/site";
+import { SITE_INFO_PAGES, SITE_NAME, SITE_URL } from "@/lib/site";
 import { AccountLink } from "@/components/AccountLink";
 import { Analytics } from "@/components/Analytics";
 import { JsonLd } from "@/components/JsonLd";
@@ -104,6 +104,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                 <li>
                   <Link href="/methodology">How it works</Link>
                 </li>
+                {SITE_INFO_PAGES.map((p) => (
+                  <li key={p.path}>
+                    <Link href={p.path}>{p.name}</Link>
+                  </li>
+                ))}
               </ul>
             </nav>
             <p>

@@ -16,12 +16,10 @@
 
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { cookies } from "next/headers";
+import { LINKS_PER_EMAIL_PER_HOUR, SESSION_DAYS, TOKEN_MINUTES } from "@/lib/retention";
 import { statements } from "./db";
 
 export const SESSION_COOKIE = "sid";
-const TOKEN_MINUTES = 15;
-const SESSION_DAYS = 30;
-const LINKS_PER_EMAIL_PER_HOUR = 3; // stops someone flooding a stranger's inbox
 
 export type User = { id: string; email: string; createdAt: number };
 

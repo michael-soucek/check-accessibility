@@ -5,9 +5,10 @@
 
 import type { MetadataRoute } from "next";
 import { CRITERION_PAGES, RULE_PAGES } from "@/lib/content";
-import { SITE_URL } from "@/lib/site";
+import { SITE_INFO_PAGES, SITE_URL } from "@/lib/site";
 
 const UPDATED = "2026-11-13"; // tools, fix guides, WCAG pages, methodology
+const INFO_UPDATED = "2026-11-15"; // about, privacy, contact
 
 const PAGES: { path: string; priority: number; lastModified: string }[] = [
   { path: "/", priority: 1, lastModified: UPDATED },
@@ -18,6 +19,7 @@ const PAGES: { path: string; priority: number; lastModified: string }[] = [
   { path: "/methodology", priority: 0.5, lastModified: UPDATED },
   ...RULE_PAGES.map((r) => ({ path: `/rules/${r.id}`, priority: 0.6, lastModified: UPDATED })),
   ...CRITERION_PAGES.map((c) => ({ path: `/wcag/${c.slug}`, priority: 0.6, lastModified: UPDATED })),
+  ...SITE_INFO_PAGES.map((p) => ({ path: p.path, priority: 0.3, lastModified: INFO_UPDATED })),
 ];
 
 export default function sitemap(): MetadataRoute.Sitemap {

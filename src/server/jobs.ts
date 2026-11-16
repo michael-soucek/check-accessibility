@@ -17,6 +17,7 @@ import { randomUUID } from "node:crypto";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { runScan, ScanError, type ScanOptions, type ScanReport } from "@/lib/runScan";
+import { KEEP_DAYS, KEEP_DAYS_SIGNED_IN } from "@/lib/retention"; // deleted after this, so the disk never fills up
 import { statements } from "./db";
 
 export type JobStatus = "queued" | "running" | "done" | "error";
@@ -40,8 +41,6 @@ const MAX_CONCURRENT = 2;
 const MAX_SITE_PAGES_AT_ONCE = 1;
 const SCAN_TIMEOUT_MS = 90_000; // hard limit per scan, whatever happens inside
 const MAX_ATTEMPTS = 2; // a page that keeps killing the server gets one retry, not an endless loop
-const KEEP_DAYS = 30; // reports and screenshots are deleted after this, so the disk never fills up
-const KEEP_DAYS_SIGNED_IN = 365; // an account is a promise to keep your history
 export const SCANS_DIR = path.join(process.cwd(), "data", "scans");
 
 type Row = {

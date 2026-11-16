@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { SignInForm } from "@/components/SignInForm";
 import { currentUser } from "@/server/auth";
@@ -20,7 +21,8 @@ export default async function SignInPage({ searchParams }: PageProps<"/signin">)
         <h1 id="signin-title">Sign in or create an account</h1>
         <p>
           An account keeps a list of your scans and saves your manual checklist answers, so you can pick up on
-          another computer. Scanning works without one.
+          another computer. Scanning works without one. What we store is in the{" "}
+          <Link href="/privacy">privacy policy</Link>.
         </p>
       </section>
       {expired && (

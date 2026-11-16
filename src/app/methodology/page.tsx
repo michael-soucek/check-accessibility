@@ -163,6 +163,9 @@ export default function Methodology() {
         <li>PDFs never leave your computer.</li>
         <li>Visitor statistics are cookie-free (Cloudflare Web Analytics), so there is no cookie banner.</li>
       </ul>
+      <p>
+        The full details are in the <Link href="/privacy">privacy policy</Link>.
+      </p>
 
       <p>
         <Link href="/">Scan a web page</Link> · <Link href="/pdf">Check a PDF</Link> ·{" "}

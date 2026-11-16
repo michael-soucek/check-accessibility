@@ -10,9 +10,10 @@
 // apart, not know who they are.
 
 import { createHash } from "node:crypto";
+import { RATE_WINDOW_MINUTES } from "@/lib/retention";
 import { statements } from "./db";
 
-const WINDOW_MS = 10 * 60 * 1000; // 10 minutes
+const WINDOW_MS = RATE_WINDOW_MINUTES * 60 * 1000;
 const MAX_PER_WINDOW = 10;
 
 const sql = statements((db) => ({
