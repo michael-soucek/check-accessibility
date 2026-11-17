@@ -1,0 +1,30 @@
+{
+  "name": "checkaccessibility-extension",
+  "description": "Check the accessibility of the page you're on, in your own browser.",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "wxt",
+    "dev:firefox": "wxt -b firefox",
+    "build": "wxt build",
+    "build:firefox": "wxt build -b firefox",
+    "zip": "wxt zip",
+    "typecheck": "tsc --noEmit",
+    "postinstall": "wxt prepare",
+    "test:e2e": "CA_E2E=1 wxt build && vitest run --config vitest.config.ts"
+  },
+  "dependencies": {
+    "axe-core": "4.14.0",
+    "react": "19.2.0",
+    "react-dom": "19.2.0"
+  },
+  "devDependencies": {
+    "@types/chrome": "0.3.7",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "@wxt-dev/module-react": "1.2.2",
+    "typescript": "5.9.3",
+    "wxt": "0.21.5"
+  }
+}

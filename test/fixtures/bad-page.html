@@ -1,0 +1,22 @@
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>Test page with known accessibility problems</title></head>
+<body>
+  <header><nav><a href="/">Home</a> <a href="/about"></a></nav></header>
+  <main>
+    <h1>Shop</h1>
+    <img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" width="40" height="40">
+    <p style="color:#aaaaaa;background:#ffffff">Light grey text that is hard to read.</p>
+    <h3>Skipped a heading level</h3>
+    <form>
+      <input type="text" name="q">
+      <button></button>
+    </form>
+    <div id="host"></div>
+    <script>
+      // An unlabelled field inside shadow DOM: the selector has two parts.
+      document.getElementById("host").attachShadow({ mode: "open" }).innerHTML = '<input type="email">';
+    </script>
+  </main>
+</body>
+</html>

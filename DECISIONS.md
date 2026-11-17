@@ -582,3 +582,63 @@ the addresses are registered with Google and GitHub.
 - **Favicon and share card** rendered from `src/app/icon.svg` by `scripts/make-icons.ts` (Playwright's
   Chromium, no new dependency). Every page sets its own Open Graph title and URL (`src/lib/meta.ts`).
 - Self-check (WCAG 2.2 AAA + best practices) passes on the new pages; no sideways scrolling at 390 px.
+
+## Step 10: the browser extension (2026-11-16)
+
+**What it does:** click the Check Accessibility icon (or press Alt+Shift+A) on any page, and a
+side panel checks that page with the same rules, score and fix guides as the website. "Show on
+page" scrolls to each problem and outlines it; "Download full report" saves the website's own
+report as one HTML file; "Copy summary" gives plain text for a ticket. Code: `extension/`.
+
+**Why build it:** the website can only load public pages. The extension checks the page already
+open in the person's browser, so pages behind a login, carts, dashboards and bot-protected sites
+all work. The scanner already said so in its "bot protection" error.
+
+- **One report builder for both.** `src/lib/axeReport.ts` turns axe-core's results into issues,
+  criterion statuses and the score, with no Playwright or Node code, so the extension imports it
+  directly. `axeReport.test.ts` checks the same page both ways (website scanner vs. axe in the page
+  + the builder) and requires the same verdict, score, problems and status for every criterion.
+  Alternative: copy the logic into the extension. Not done: two copies drift, and then a page gets
+  two different scores. Follow-up: `runScan.ts` should call the builder too. Not done in this
+  step because that file had uncommitted changes from other work.
+- **WXT** (wxt.dev) to build it: the file layout makes the manifest, it rebuilds and reloads
+  while developing, and it can build for Firefox and Edge later. React + TypeScript like the site,
+  so the report component and libraries are reused. Alternatives: plain files (no TypeScript or
+  shared code), Plasmo (React-only, less active lately), CRXJS (writes no manifest for you).
+  WXT reserves `@` for its own folder, so a tiny Vite plugin in `wxt.config.ts` points
+  `@/lib`, `@/components`, `@/styles`, `@/data` at the website's `src/`.
+- **Permissions: `activeTab`, `scripting`, `sidePanel`, `storage`. No host permissions.**
+  `activeTab` means we can read a tab only after the person clicks our icon or shortcut on it,
+  and only that tab, until it navigates. Chrome shows no scary "read all your data on all
+  websites" warning at install, and the Web Store review is simpler. Cost: after the page
+  navigates, "Check again" needs one more icon click. The panel explains why in plain words.
+  Alternative: `<all_urls>` host permission, like most accessibility extensions. Not done:
+  a privacy-first checker shouldn't be able to read every page you visit.
+- **axe-core runs in the page's "isolated world"**, injected as a file (`axe.min.js`), so a page's
+  own scripts and security policy can't block it or clash with it, and the page can't see it.
+  Same axe-core version as the website (4.14.0, pinned exactly). Embedded frames (iframes) aren't
+  checked, because that would need access to every site that can be embedded. The report says so
+  instead of silently skipping them.
+- **Nothing is uploaded.** The check, the report and the download all happen in the browser.
+  Results live in `chrome.storage.session`, which is in memory and cleared when the browser closes.
+  Settings (WCAG version, level, best practices) are in `chrome.storage.local`.
+- **Side panel, not a popup**: a popup closes when you click the page, so you couldn't look at
+  the outlined problem and the explanation together. The panel stays open beside the page.
+- **The outline doesn't change the page's styles**: a separate box is drawn on top, follows the
+  element while scrolling, and disappears after 6 seconds. It respects "reduce motion".
+- **One panel per window.** The icon click leaves a request with its window id. Found by the
+  end-to-end test: without it, a panel in another window could take the request.
+- **The panel is accessible itself:** real headings; focus moves to the results when a check
+  finishes; a polite live region announces progress and results; severity is a word, never colour
+  alone; buttons are at least 36px tall; dark mode follows the system. The end-to-end test runs axe
+  (WCAG 2.2 AA) on the panel, with every problem opened, in light AND dark mode, and requires zero
+  violations.
+- **Tests:** `cd extension && npm run test:e2e` builds a test copy (`CA_E2E=1`, into
+  `.output-e2e`, never published) that may also read `http://127.0.0.1`, because a test can't
+  click the toolbar icon. It loads the real extension in Chromium, checks
+  `test/fixtures/bad-page.html` (planted problems, including one inside shadow DOM), outlines a
+  problem on the page, downloads the report, checks the "can't read this page" message, and runs
+  the accessibility check on the panel.
+- **Publishing (not done yet):** the Chrome Web Store charges a one-time $5 developer fee. `npm run zip`
+  makes the upload file. The listing needs screenshots, a privacy section (we collect nothing) and a
+  short reason for each permission. The reasons are in the comments in `wxt.config.ts`.
