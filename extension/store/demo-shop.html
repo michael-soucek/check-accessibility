@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Juniper &amp; Rye Bakery</title>
+<style>
+  body { margin: 0; font: 16px/1.5 Georgia, serif; color: #2b2118; background: #fbf6ee; }
+  header { display: flex; justify-content: space-between; align-items: center; padding: 18px 40px; background: #fff; border-bottom: 1px solid #eadfcd; }
+  .logo { font: 700 22px/1 Georgia, serif; letter-spacing: .5px; }
+  nav a { margin-left: 22px; color: #2b2118; text-decoration: none; font: 15px system-ui, sans-serif; }
+  .icon-btn { width: 36px; height: 36px; border-radius: 50%; border: 1px solid #d8c9b2; background: #fff url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M6 6h15l-2 9H8L6 3H3" fill="none" stroke="%232b2118" stroke-width="2"/><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/></svg>') center/18px no-repeat; margin-left: 22px; vertical-align: middle; }
+  .hero { display: grid; grid-template-columns: 1.1fr 1fr; gap: 36px; padding: 48px 40px; align-items: center; }
+  .hero h1 { font-size: 46px; line-height: 1.1; margin: 0 0 14px; }
+  .lede { color: #b9a58a; font: 17px/1.6 system-ui, sans-serif; margin: 0 0 22px; }
+  .cta { display: inline-block; background: #c96f2d; color: #f3d9c4; padding: 12px 22px; border-radius: 999px; font: 600 15px system-ui, sans-serif; text-decoration: none; }
+  .hero-img { width: 100%; aspect-ratio: 4/3; border-radius: 18px; object-fit: cover; display: block; }
+  .row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; padding: 0 40px 40px; }
+  .card { background: #fff; border-radius: 14px; padding: 14px; border: 1px solid #eadfcd; }
+  .card img { width: 100%; aspect-ratio: 3/2; border-radius: 10px; display: block; object-fit: cover; }
+  .card p { margin: 8px 0 0; font: 15px system-ui, sans-serif; }
+  .news { margin: 0 40px 40px; padding: 22px; background: #2b2118; color: #fff; border-radius: 14px; display: flex; gap: 12px; align-items: center; font: 15px system-ui, sans-serif; }
+  .news input { flex: 1; padding: 10px 12px; border-radius: 8px; border: 0; font: inherit; }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">Juniper &amp; Rye</div>
+  <nav><a href="#">Breads</a><a href="#">Pastries</a><a href="#">Visit us</a><button class="icon-btn"></button></nav>
+</header>
+<main>
+  <section class="hero">
+    <div>
+      <h1>Slow-fermented sourdough, baked every morning</h1>
+      <p class="lede">Order by 8 pm for collection tomorrow. Fresh loaves, croissants and seasonal tarts from our wood-fired oven.</p>
+      <a class="cta" href="#">Order for tomorrow</a>
+    </div>
+    <img class="hero-img" src="data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20300%20200%22%3E%3Cdefs%3E%3CradialGradient%20id%3D%22g%22%20cx%3D%2240%25%22%20cy%3D%2235%25%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23f6c98f%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23a8642c%22/%3E%3C/radialGradient%3E%3C/defs%3E%3Crect%20width%3D%22300%22%20height%3D%22200%22%20fill%3D%22%23f3e6d3%22/%3E%3Crect%20width%3D%22300%22%20height%3D%22200%22%20fill%3D%22%23e9cfa9%22/%3E%3Cellipse%20cx%3D%22150%22%20cy%3D%22120%22%20rx%3D%22125%22%20ry%3D%2266%22%20fill%3D%22url%28%23g%29%22/%3E%3Cpath%20d%3D%22M70%20100q25-22%2050%200M125%2092q25-22%2050%200M180%20100q25-22%2050%200%22%20stroke%3D%22%23f7e3c4%22%20stroke-width%3D%227%22%20fill%3D%22none%22%20stroke-linecap%3D%22round%22/%3E%3C/svg%3E">
+  </section>
+  <div class="row">
+    <div class="card"><img src="data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20300%20200%22%3E%3Cdefs%3E%3CradialGradient%20id%3D%22g%22%20cx%3D%2240%25%22%20cy%3D%2235%25%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23f2c48a%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%239a5a26%22/%3E%3C/radialGradient%3E%3C/defs%3E%3Crect%20width%3D%22300%22%20height%3D%22200%22%20fill%3D%22%23f3e6d3%22/%3E%3Cellipse%20cx%3D%22150%22%20cy%3D%22110%22%20rx%3D%22110%22%20ry%3D%2262%22%20fill%3D%22url%28%23g%29%22/%3E%3Cpath%20d%3D%22M80%2095q20-18%2040%200M125%2088q20-18%2040%200M170%2095q20-18%2040%200%22%20stroke%3D%22%23f7e3c4%22%20stroke-width%3D%226%22%20fill%3D%22none%22%20stroke-linecap%3D%22round%22/%3E%3C/svg%3E"><p>Country loaf · $9</p></div>
+    <div class="card"><img src="data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20300%20200%22%3E%3Cdefs%3E%3CradialGradient%20id%3D%22g%22%20cx%3D%2240%25%22%20cy%3D%2235%25%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23f7d08f%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23c07a2c%22/%3E%3C/radialGradient%3E%3C/defs%3E%3Crect%20width%3D%22300%22%20height%3D%22200%22%20fill%3D%22%23f3e6d3%22/%3E%3Cpath%20d%3D%22M50%20130%20Q150%2020%20250%20130%20Q150%20160%2050%20130Z%22%20fill%3D%22url%28%23g%29%22/%3E%3Cpath%20d%3D%22M100%20120%20Q150%2060%20200%20120%22%20stroke%3D%22%23f7e3c4%22%20stroke-width%3D%225%22%20fill%3D%22none%22/%3E%3C/svg%3E"><p>Almond croissant · $5</p></div>
+    <div class="card"><img src="data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20300%20200%22%3E%3Cdefs%3E%3CradialGradient%20id%3D%22g%22%20cx%3D%2240%25%22%20cy%3D%2235%25%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%237a2f4f%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%235a1f38%22/%3E%3C/radialGradient%3E%3C/defs%3E%3Crect%20width%3D%22300%22%20height%3D%22200%22%20fill%3D%22%23f3e6d3%22/%3E%3Ccircle%20cx%3D%22150%22%20cy%3D%22105%22%20r%3D%2272%22%20fill%3D%22%23d9a05b%22/%3E%3Ccircle%20cx%3D%22150%22%20cy%3D%22105%22%20r%3D%2258%22%20fill%3D%22url%28%23g%29%22/%3E%3Ccircle%20cx%3D%22130%22%20cy%3D%2295%22%20r%3D%2212%22%20fill%3D%22%23f0b3c9%22/%3E%3Ccircle%20cx%3D%22165%22%20cy%3D%22115%22%20r%3D%2212%22%20fill%3D%22%23f0b3c9%22/%3E%3Ccircle%20cx%3D%22160%22%20cy%3D%2285%22%20r%3D%2210%22%20fill%3D%22%23f0b3c9%22/%3E%3C/svg%3E"><p>Plum galette · $7</p></div>
+  </div>
+  <div class="news"><span>Get the weekly bake list</span><input type="email" placeholder="you@example.com"><button>Sign up</button></div>
+</main>
+</body>
+</html>

@@ -2,3 +2,4 @@
 .wxt
 node_modules
 .output-e2e
+store/*.zip

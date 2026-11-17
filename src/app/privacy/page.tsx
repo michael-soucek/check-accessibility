@@ -8,7 +8,7 @@ import { pageMeta } from "@/lib/meta";
 import { KEEP_DAYS, KEEP_DAYS_SIGNED_IN, RATE_WINDOW_MINUTES, SESSION_DAYS, TOKEN_MINUTES } from "@/lib/retention";
 import { CONTACT_EMAIL, OPERATOR, SITE_URL } from "@/lib/site";
 
-const UPDATED = "2026-11-16";
+const UPDATED = "2026-11-17";
 
 export const metadata = pageMeta({
   title: "Privacy Policy",
@@ -32,7 +32,7 @@ export default function Privacy() {
         scan without an account, there are no advertising or tracking cookies, and PDFs never leave your computer.
       </p>
       <p>
-        Last updated: <time dateTime={UPDATED}>16 November 2026</time>
+        Last updated: <time dateTime={UPDATED}>17 November 2026</time>
       </p>
 
       <h2>Who is responsible for your data</h2>
@@ -90,6 +90,31 @@ export default function Privacy() {
         your own browser (its local storage), not sent to us. You can clear them from the checklist or by clearing your
         browser’s site data.
       </p>
+
+      <h2 id="extension">The browser extension</h2>
+      <p>
+        The Check Accessibility extension for Chrome checks the page open in your own browser. It collects no
+        personal data and sends nothing to us or anyone else:
+      </p>
+      <ul>
+        <li>
+          It can read a tab only after you click its icon or press its shortcut on that tab, and only until the tab
+          goes to another page (Chrome’s “activeTab” permission). It cannot see your other tabs or your browsing.
+        </li>
+        <li>
+          The check runs inside your browser with the copy of axe-core that ships with the extension. No page
+          content, address or result is uploaded, and the extension loads no code from the internet.
+        </li>
+        <li>
+          Results are kept in your browser’s memory for the extension (cleared when you close the browser), and your
+          settings (WCAG version and level) in its local storage. Removing the extension deletes both.
+        </li>
+        <li>
+          “Download full report” and “Copy summary” create the file or text on your computer; nothing is sent.
+          Links in the panel to this website are ordinary links: if you follow one, this policy’s website sections
+          apply.
+        </li>
+      </ul>
 
       <h2>With an account</h2>
       <p>An account is optional. It keeps a list of your scans and saves your checklist answers. We store:</p>

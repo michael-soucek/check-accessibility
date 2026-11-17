@@ -179,6 +179,18 @@ export function highlightOnPage(selector: string, label: string): "shown" | "hid
     if (!box.isConnected) return;
     const r = target.getBoundingClientRect();
     Object.assign(box.style, { left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px` });
+    // Keep the label on screen: below the element when there's no room above
+    // it, and pulled left when the element is near the right edge.
+    const below = r.top < tag.offsetHeight + 12;
+    const flip = r.left + tag.offsetWidth > window.innerWidth - 8;
+    Object.assign(tag.style, {
+      top: below ? "100%" : "auto",
+      bottom: below ? "auto" : "100%",
+      marginTop: below ? "8px" : "0",
+      marginBottom: below ? "0" : "8px",
+      left: flip ? "auto" : "-4px",
+      right: flip ? "-4px" : "auto",
+    });
     requestAnimationFrame(place);
   };
   place();
