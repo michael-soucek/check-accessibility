@@ -12,7 +12,7 @@
     "zip": "wxt zip",
     "typecheck": "tsc --noEmit",
     "postinstall": "wxt prepare",
-    "test:e2e": "CA_E2E=1 wxt build && vitest run --config vitest.config.ts"
+    "test:e2e": "wxt build && CA_E2E=1 wxt build && vitest run --config vitest.config.ts"
   },
   "dependencies": {
     "axe-core": "4.14.0",

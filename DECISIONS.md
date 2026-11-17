@@ -642,3 +642,22 @@ all work. The scanner already said so in its "bot protection" error.
 - **Publishing (not done yet):** the Chrome Web Store charges a one-time $5 developer fee. `npm run zip`
   makes the upload file. The listing needs screenshots, a privacy section (we collect nothing) and a
   short reason for each permission. The reasons are in the comments in `wxt.config.ts`.
+
+### Step 10 addendum: testing on real sites (2026-11-17)
+
+- **Real-site test** (`extension/tests/real-sites.test.ts`, opt-in, needs the internet): checks 10
+  sites (W3C's bad/fixed demos, GOV.UK, Wikipedia, GitHub, BBC News, YouTube, react.dev, Amazon,
+  MDN), presses every "Show on page", downloads the report, and compares with the website scanner.
+  Result: the same score as the website scanner on all of them except Amazon, which shows
+  automated browsers a robot check. Every outline found its element, with no panel errors and 1 to 2
+  seconds per check.
+- **Huge pages are slow because of one axe rule.** A page with 1,500 form fields took about 25 s, and
+  23 s of that was axe's `target-size` rule (WCAG 2.2, 2.5.8 AA), which compares every pair of
+  controls. The website scanner has the same cost. We keep the rule (it's a real AA requirement);
+  after 5 seconds the panel says the page is big and may take up to a minute, so it doesn't look
+  stuck.
+- **Fixes the tests found:** pressing the icon twice no longer starts two checks; a panel opened as
+  an ordinary tab never tries to check itself.
+- **The real build's permissions are tested** (`tests/permissions.test.ts`): no host permissions in
+  the manifest, and without an icon click the panel refuses to read the page and explains why.
+  Chrome's own pages give their own explanation.

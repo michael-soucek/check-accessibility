@@ -29,14 +29,20 @@ export function App() {
   optionsRef.current = options;
 
   // ---- Which tab are we showing? The active tab of THIS window. -----------
+  // If this panel was opened as an ordinary tab (it has an address of its
+  // own), never treat that tab as the page to check.
+  const ownTab = useRef<number | null>(null);
   useEffect(() => {
-    void chrome.windows.getCurrent().then((w) => {
+    void (async () => {
+      ownTab.current = (await chrome.tabs.getCurrent())?.id ?? null;
+      const w = await chrome.windows.getCurrent();
       windowId.current = w.id ?? null;
-      return chrome.tabs.query({ active: true, windowId: w.id });
-    }).then(([tab]) => tab?.id !== undefined && setTabId(tab.id));
+      const [tab] = await chrome.tabs.query({ active: true, windowId: w.id });
+      if (tab?.id !== undefined && tab.id !== ownTab.current) setTabId(tab.id);
+    })();
 
     const onActivated = (info: chrome.tabs.OnActivatedInfo) => {
-      if (info.windowId === windowId.current) {
+      if (info.windowId === windowId.current && info.tabId !== ownTab.current) {
         setTabId(info.tabId);
         setStatus({ kind: "idle" });
       }
@@ -83,7 +89,10 @@ export function App() {
   }, [focusResults]);
 
   // ---- Checking ------------------------------------------------------------
+  const checking = useRef(false);
   const runCheck = useCallback(async (id: number) => {
+    if (checking.current) return; // the icon pressed twice: one check is enough
+    checking.current = true;
     setTabId(id);
     setStatus({ kind: "checking" });
     setAnnounce("Checking the page…");
@@ -105,8 +114,23 @@ export function App() {
       const err = e instanceof CheckError ? e : new CheckError("failed", String(e));
       setStatus({ kind: "error", message: err.message, needsClick: err.kind === "needs-click" });
       setAnnounce(err.message);
+    } finally {
+      checking.current = false;
     }
   }, []);
+
+  // Most pages take a second or two. A page with thousands of elements can
+  // take much longer (axe's target-size rule compares every pair of
+  // controls), so say so rather than look stuck.
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    if (status.kind !== "checking") return setSlow(false);
+    const t = setTimeout(() => {
+      setSlow(true);
+      setAnnounce("Still checking. This page is big, so it can take up to a minute.");
+    }, 5000);
+    return () => clearTimeout(t);
+  }, [status.kind]);
 
   // The icon was clicked: check the tab it was clicked on. Each window has
   // its own panel, so only take requests from this window.
@@ -169,7 +193,11 @@ export function App() {
 
       {status.kind === "checking" && (
         <div className="checking" aria-hidden="true">
-          <span className="spinner" /> Running {options.bestPractice ? "WCAG and best-practice" : "WCAG"} rules on the page…
+          <span className="spinner" />
+          <span>
+            Running {options.bestPractice ? "WCAG and best-practice" : "WCAG"} rules on the page…
+            {slow && <span className="small block">This page is big, so it can take up to a minute.</span>}
+          </span>
         </div>
       )}
 
