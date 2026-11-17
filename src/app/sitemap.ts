@@ -8,7 +8,7 @@ import { CRITERION_PAGES, RULE_PAGES } from "@/lib/content";
 import { SITE_INFO_PAGES, SITE_URL } from "@/lib/site";
 
 const UPDATED = "2026-11-13"; // tools, fix guides, WCAG pages, methodology
-const INFO_UPDATED = "2026-11-15"; // about, privacy, contact
+const INFO_UPDATED = "2026-11-16"; // about, privacy, contact, terms
 
 const PAGES: { path: string; priority: number; lastModified: string }[] = [
   { path: "/", priority: 1, lastModified: UPDATED },

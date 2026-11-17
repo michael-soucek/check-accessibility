@@ -42,6 +42,19 @@ export default function Contact() {
         </p>
       )}
 
+      <h2>Site owners</h2>
+      <p>
+        To stop your site being scanned, or to have a report about your site removed,{" "}
+        {CONTACT_EMAIL ? (
+          <>
+            email <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
+          </>
+        ) : (
+          "contact us"
+        )}{" "}
+        with the site’s address. Blocking a site also blocks its subdomains. See the <Link href="/terms">terms</Link>.
+      </p>
+
       <h2>Do it yourself</h2>
       <dl>
         <dt>Delete your account</dt>
@@ -73,7 +86,8 @@ export default function Contact() {
       </dl>
 
       <p>
-        <Link href="/about">About this site</Link> · <Link href="/privacy">Privacy</Link>
+        <Link href="/about">About this site</Link> · <Link href="/privacy">Privacy</Link> ·{" "}
+        <Link href="/terms">Terms</Link>
       </p>
     </article>
   );

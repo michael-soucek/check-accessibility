@@ -21,7 +21,14 @@ let profile = "";
 
 beforeAll(async () => {
   const html = await readFile(FIXTURE);
-  server = createServer((_req, res) => res.writeHead(200, { "content-type": "text/html" }).end(html));
+  // A huge page: 3,000 images without alt text and 1,500 unlabelled fields.
+  const big = `<!doctype html><html lang="en"><head><title>Big page</title></head><body><main><h1>Big</h1>${'<img src="x.png">'.repeat(3000)}${'<input>'.repeat(1500)}</main></body></html>`;
+  // A clean page, to check a perfect result.
+  const good = `<!doctype html><html lang="en"><head><title>Good page</title></head><body><main><h1>Hello</h1><p>All fine here.</p></main></body></html>`;
+  server = createServer((req, res) => {
+    res.writeHead(200, { "content-type": "text/html" });
+    res.end(req.url?.startsWith("/big") ? big : req.url?.startsWith("/good") ? good : html);
+  });
   await new Promise<void>((ok) => server.listen(0, "127.0.0.1", ok));
   base = `http://127.0.0.1:${(server.address() as { port: number }).port}`;
 
@@ -42,19 +49,24 @@ afterAll(async () => {
 
 const extensionId = () => new URL(worker.url()).host;
 
+/** Like clicking the icon on `site`: leave a check request for its tab. */
+async function clickIcon(site: Page) {
+  await worker.evaluate(async (url) => {
+    const [tab] = await chrome.tabs.query({ url });
+    await chrome.storage.session.set({ scanRequest: { tabId: tab!.id, windowId: tab!.windowId, at: Date.now() } });
+  }, site.url());
+}
+
 /** Opens the panel and asks it to check the test page, like clicking the icon does. */
-async function checkTestPage(): Promise<{ site: Page; panel: Page }> {
+async function checkTestPage(pagePath = "/bad-page.html"): Promise<{ site: Page; panel: Page }> {
   // One panel at a time, like one browser window: close pages from earlier tests.
   for (const p of context.pages()) await p.close();
   const site = await context.newPage();
-  await site.goto(`${base}/bad-page.html`);
+  await site.goto(`${base}${pagePath}`);
   const panel = await context.newPage();
   await panel.goto(`chrome-extension://${extensionId()}/sidepanel.html`);
-  await worker.evaluate(async (url) => {
-    const [tab] = await chrome.tabs.query({ url: `${url}/*` });
-    await chrome.storage.session.set({ scanRequest: { tabId: tab!.id, windowId: tab!.windowId, at: Date.now() } });
-  }, base);
-  await panel.getByRole("heading", { name: "Results" }).waitFor();
+  await clickIcon(site);
+  await panel.getByRole("heading", { name: "Results" }).waitFor({ timeout: 60_000 });
   return { site, panel };
 }
 
@@ -127,5 +139,71 @@ describe("the extension", () => {
       await panel.emulateMedia({ colorScheme: scheme });
       expect(await axeViolations(panel), scheme).toEqual([]);
     }
+  });
+
+  it("marks the result out of date when the page reloads", async () => {
+    const { site, panel } = await checkTestPage();
+    await site.reload();
+    await expect.poll(() => panel.locator(".notice").first().innerText()).toContain("reloaded or changed since it was checked");
+  });
+
+  it("keeps a separate result for each tab", async () => {
+    const { site: bad, panel } = await checkTestPage();
+    const good = await context.newPage();
+    await good.goto(`${base}/good.html`);
+    await clickIcon(good);
+    await expect.poll(() => panel.locator(".page-name strong").innerText()).toBe("Good page");
+    expect(await panel.locator(".score-num").innerText()).toBe("100");
+    expect(await panel.locator(".good").innerText()).toContain("No automated WCAG failures");
+    // Switch back: the first tab's result comes back without checking again.
+    await bad.bringToFront();
+    await expect.poll(() => panel.locator(".page-name strong").innerText()).toBe("Test page with known accessibility problems");
+  });
+
+  it("applies new settings when checked again", async () => {
+    const { panel } = await checkTestPage();
+    const before = await panel.locator(".issue").count();
+    await panel.locator(".settings > summary").click();
+    await panel.getByLabel("Level").selectOption("AAA");
+    await panel.getByLabel(/best-practice/).check();
+    await expect.poll(() => panel.locator(".notice").first().innerText()).toContain("Your settings changed");
+    await panel.getByRole("button", { name: "Check again" }).click();
+    await expect.poll(() => panel.locator(".page-name .small").innerText()).toContain("Level AAA");
+    expect(await panel.locator(".issue").count()).toBeGreaterThan(before);
+    expect(await panel.locator("body").innerText()).toContain("Best-practice suggestions");
+    // Settings are remembered for next time.
+    const saved = await panel.evaluate(() => chrome.storage.local.get("options"));
+    expect(saved.options).toEqual({ version: "2.2", level: "AAA", bestPractice: true });
+    await panel.evaluate(() => chrome.storage.local.clear());
+  });
+
+  it("copes with a huge page", { timeout: 120_000 }, async () => {
+    const started = Date.now();
+    const { panel } = await checkTestPage("/big.html");
+    const seconds = (Date.now() - started) / 1000;
+    expect(seconds).toBeLessThan(30);
+    const images = panel.locator(".issue", { hasText: "Images must have alternative text" });
+    await expect.poll(() => images.innerText()).toContain("3000 elements");
+    await images.locator("> details > summary").click();
+    // Only a few examples at first, so the panel stays fast; the rest on request.
+    expect(await images.locator(".instance").count()).toBe(8);
+    await images.getByRole("button", { name: "Show all 3000" }).click();
+    expect(await images.locator(".instance").count()).toBe(3000);
+  });
+
+  it("works with the keyboard alone", async () => {
+    const { panel } = await checkTestPage();
+    // After the check, focus is on the results heading. Tab moves on through the controls.
+    const seen: string[] = [];
+    for (let i = 0; i < 12; i++) {
+      await panel.keyboard.press("Tab");
+      seen.push(await panel.evaluate(() => (document.activeElement?.textContent || "").trim().slice(0, 40)));
+    }
+    expect(seen).toContain("Download full report");
+    expect(seen.some((t) => t.startsWith("Form elements must have labels"))).toBe(true);
+    // Enter opens a problem; its "Show on page" button is next in order.
+    await panel.locator(".issue > details > summary").first().focus();
+    await panel.keyboard.press("Enter");
+    expect(await panel.locator(".issue > details").first().getAttribute("open")).not.toBeNull();
   });
 });

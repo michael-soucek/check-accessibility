@@ -5,6 +5,7 @@ import { assertPublicHost, normalizeUrl, UnsafeUrlError } from "@/lib/safeUrl";
 import { LEVELS, VERSIONS, type Level, type Version } from "@/lib/levels";
 import type { ScanOptions } from "@/lib/runScan";
 import { clientIp, rateLimit } from "./rateLimit";
+import { isBlockedHost, targetLimit } from "./targetLimit";
 
 const bad = (message: string, status = 400) => Response.json({ error: message }, { status });
 
@@ -30,7 +31,15 @@ export async function checkScanRequest(request: Request, cost = 1): Promise<{ ur
     return bad(e instanceof UnsafeUrlError ? e.message : "That doesn't look like a web address.");
   }
 
-  // 2. Rate limit per visitor.
+  // 2. Sites whose owners asked not to be scanned.
+  if (isBlockedHost(url.hostname)) {
+    return bad(
+      `The owner of ${url.hostname} has asked us not to scan it, so this checker can't scan that site.`,
+      403,
+    );
+  }
+
+  // 3. Rate limit per visitor.
   const wait = rateLimit(clientIp(request.headers), Date.now(), cost);
   if (wait > 0) {
     return Response.json(
@@ -39,7 +48,19 @@ export async function checkScanRequest(request: Request, cost = 1): Promise<{ ur
     );
   }
 
-  // 3. SSRF check: the hostname must resolve only to public addresses.
+  // 4. Cap per target site, across all visitors, so the scanner can't be used
+  // to hammer one site.
+  const siteWait = targetLimit(url.hostname, Date.now(), cost);
+  if (siteWait > 0) {
+    return Response.json(
+      {
+        error: `${url.hostname} has been scanned a lot in the last hour, so we're pausing scans of it to be fair to that site. Please try again in ${Math.ceil(siteWait / 60)} minute(s).`,
+      },
+      { status: 429, headers: { "Retry-After": String(siteWait) } },
+    );
+  }
+
+  // 5. SSRF check: the hostname must resolve only to public addresses.
   try {
     await assertPublicHost(url.hostname);
   } catch (e) {

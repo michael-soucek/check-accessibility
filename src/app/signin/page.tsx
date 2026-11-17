@@ -22,7 +22,8 @@ export default async function SignInPage({ searchParams }: PageProps<"/signin">)
         <p>
           An account keeps a list of your scans and saves your manual checklist answers, so you can pick up on
           another computer. Scanning works without one. What we store is in the{" "}
-          <Link href="/privacy">privacy policy</Link>.
+          <Link href="/privacy">privacy policy</Link>; the rules for using the site are in the{" "}
+          <Link href="/terms">terms</Link>.
         </p>
       </section>
       {expired && (

@@ -6,9 +6,9 @@ import Link from "next/link";
 import { Breadcrumbs } from "@/components/JsonLd";
 import { pageMeta } from "@/lib/meta";
 import { KEEP_DAYS, KEEP_DAYS_SIGNED_IN, RATE_WINDOW_MINUTES, SESSION_DAYS, TOKEN_MINUTES } from "@/lib/retention";
-import { CONTACT_EMAIL, SITE_URL } from "@/lib/site";
+import { CONTACT_EMAIL, OPERATOR, SITE_URL } from "@/lib/site";
 
-const UPDATED = "2026-11-15";
+const UPDATED = "2026-11-16";
 
 export const metadata = pageMeta({
   title: "Privacy Policy",
@@ -32,7 +32,22 @@ export default function Privacy() {
         scan without an account, there are no advertising or tracking cookies, and PDFs never leave your computer.
       </p>
       <p>
-        Last updated: <time dateTime={UPDATED}>15 November 2026</time>
+        Last updated: <time dateTime={UPDATED}>16 November 2026</time>
+      </p>
+
+      <h2>Who is responsible for your data</h2>
+      <p>
+        This site is run by {OPERATOR}, an individual based in Minnesota, United States, who is the “controller” of the
+        personal data described here.{" "}
+        {CONTACT_EMAIL ? (
+          <>
+            Contact: <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.
+          </>
+        ) : (
+          <>
+            See the <Link href="/contact">contact page</Link>.
+          </>
+        )}
       </p>
 
       <h2>Without an account</h2>
@@ -174,6 +189,49 @@ export default function Privacy() {
           {KEEP_DAYS} days.
         </li>
       </ul>
+
+      <h2>Legal bases (EEA and UK visitors)</h2>
+      <ul>
+        <li>
+          <strong>Running scans and keeping reports</strong>: to provide the service you asked for (performance of a
+          contract), and our legitimate interest in a working, fair tool.
+        </li>
+        <li>
+          <strong>Your account and sign-in emails</strong>: to provide the account you asked for (performance of a
+          contract).
+        </li>
+        <li>
+          <strong>Hashed visitor ids for scan limits, and the per-site scan cap</strong>: our legitimate interest in
+          keeping the scanner available and stopping it being used against other sites.
+        </li>
+        <li>
+          <strong>Visitor statistics</strong>: our legitimate interest in knowing which pages are used, using a
+          cookieless service that only gives us totals.
+        </li>
+      </ul>
+
+      <h2>Your rights</h2>
+      <p>
+        Depending on where you live (including the EEA, the UK and US states such as California), you may have the right
+        to access the personal data we hold about you, correct it, delete it, restrict or object to how we use it, and
+        receive a copy in a portable format. Most of this you can do yourself (see “Deleting your data” above); for
+        anything else, contact us using the details at the top. We don’t sell personal data or use it for targeted
+        advertising. If you’re in the EEA or UK, you can also complain to your local data protection authority, though
+        we’d appreciate the chance to fix things first.
+      </p>
+
+      <h2>International transfers</h2>
+      <p>
+        We are based in the United States, and our server (Oracle Cloud) and the services we use (Resend, Cloudflare,
+        and Google or GitHub if you sign in with them) process data in the United States or other countries. If you use
+        the site from the EEA or UK, your data is transferred to the US so we can provide the service you asked for.
+      </p>
+
+      <h2>Site owners</h2>
+      <p>
+        If you own a site and want us to stop scanning it, or want a report about your site removed, contact us using
+        the details at the top. See the <Link href="/terms">terms</Link> for how this works.
+      </p>
 
       <h2>Children</h2>
       <p>The site is a tool for people who build and check websites. It isn’t aimed at children.</p>

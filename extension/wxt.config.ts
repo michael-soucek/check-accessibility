@@ -53,7 +53,8 @@ export default defineConfig({
     // activeTab: we can read a page ONLY after you click our icon (or press the
     // shortcut) on it, and only that tab. No access to your browsing otherwise.
     permissions: ["activeTab", "scripting", "sidePanel", "storage"],
-    ...(E2E ? { host_permissions: ["http://127.0.0.1/*"] } : {}),
+    // Test builds only: CA_E2E_HOSTS="<all_urls>" lets the real-sites test open any site.
+    ...(E2E ? { host_permissions: [process.env.CA_E2E_HOSTS || "http://127.0.0.1/*"] } : {}),
     action: { default_title: "Check this page for accessibility problems (Alt+Shift+A)" },
     commands: {
       _execute_action: {

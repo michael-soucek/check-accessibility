@@ -11,6 +11,7 @@ import { fixFor, type FixGuide } from "./fixes";
 import { asImpact, score, type Score, type ScoredRule } from "./score";
 import { contrastRatio, parseHex, suggestForeground } from "./contrast";
 import { assertPublicHost } from "./safeUrl";
+import { SCANNER_UA_SUFFIX } from "./site";
 import {
   criteriaInScope,
   criterion,
@@ -279,10 +280,16 @@ export async function runScan(
 
   const browser = await chromium.launch();
   try {
+    // Chrome's real user agent with our name and a contact page added at the
+    // end, so a site owner who sees our visits in their logs can find out who
+    // we are and ask us to stop. We don't pretend to be someone else.
+    const probe = await browser.newPage();
+    const realUserAgent = await probe.evaluate(() => navigator.userAgent);
+    await probe.close();
     const context = await browser.newContext({
       viewport: VIEWPORT,
       serviceWorkers: "block", // a service worker could make requests our guard can't see
-      userAgent: undefined, // keep Playwright's real Chrome user agent; we don't pretend to be someone else
+      userAgent: `${realUserAgent} ${SCANNER_UA_SUFFIX}`,
     });
 
     // SSRF guard on EVERY request the page makes, not just the first one:

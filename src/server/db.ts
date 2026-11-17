@@ -52,6 +52,24 @@ function open(): DatabaseSync {
     CREATE INDEX IF NOT EXISTS rate_hits_ip ON rate_hits (ip_hash, at);
     CREATE INDEX IF NOT EXISTS rate_hits_at ON rate_hits (at);
 
+    -- One row per page load requested against a target site (all visitors
+    -- together), so the scanner can't be pointed at one site over and over.
+    -- Only the site's host name is stored, nothing about the visitor.
+    CREATE TABLE IF NOT EXISTS target_hits (
+      host TEXT NOT NULL,
+      at   INTEGER NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS target_hits_host ON target_hits (host, at);
+    CREATE INDEX IF NOT EXISTS target_hits_at ON target_hits (at);
+
+    -- Sites whose owners asked not to be scanned (or that were abused).
+    -- Matches the host and every subdomain of it.
+    CREATE TABLE IF NOT EXISTS blocked_hosts (
+      host     TEXT PRIMARY KEY,
+      added_at INTEGER NOT NULL,
+      note     TEXT
+    );
+
     -- Step 7a: one row per SITE scan. Its pages are ordinary rows in "scans"
     -- that point back here through scans.site_id, so they share the queue,
     -- the crash recovery and the clean-up with single-page scans.

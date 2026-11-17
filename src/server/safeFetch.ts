@@ -9,6 +9,7 @@
 // second, independent layer underneath this.
 
 import { assertPublicHost, normalizeUrl } from "@/lib/safeUrl";
+import { SCANNER_UA_SUFFIX } from "@/lib/site";
 
 const MAX_REDIRECTS = 3;
 const TIMEOUT_MS = 10_000;
@@ -22,7 +23,7 @@ export async function safeFetchText(address: string, maxBytes = 2_000_000): Prom
       const res = await fetch(url, {
         redirect: "manual",
         signal: AbortSignal.timeout(TIMEOUT_MS),
-        headers: { "User-Agent": "AccessibilityChecker/1.0 (site sample for an accessibility scan)" },
+        headers: { "User-Agent": SCANNER_UA_SUFFIX },
       });
       if (res.status >= 300 && res.status < 400) {
         const next = res.headers.get("location");
