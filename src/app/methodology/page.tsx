@@ -7,9 +7,9 @@ import { pageMeta } from "@/lib/meta";
 import { STATUS_LABEL } from "@/lib/conformance";
 
 export const metadata = pageMeta({
-  title: "How the Accessibility Checker Works: What Automated Tests Can and Can’t Find",
+  title: "How Our WCAG Checker Works and What Automated Tests Miss",
   description:
-    "What our WCAG checker tests, how it decides pass, fail and needs review, how the score is worked out, and the parts of accessibility no automated tool can check.",
+    "What our WCAG checker tests, how it decides pass, fail and needs review, how the score works, and what no automated tool can check.",
   path: "/methodology",
   absolute: true,
 });

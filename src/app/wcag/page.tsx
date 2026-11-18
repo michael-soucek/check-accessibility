@@ -6,7 +6,7 @@ import { CRITERION_PAGES, coverageNumbers } from "@/lib/content";
 import { pageMeta } from "@/lib/meta";
 
 export const metadata = pageMeta({
-  title: "WCAG 2.2 Success Criteria List: Levels A, AA, AAA and What Can Be Tested",
+  title: "WCAG 2.2 Success Criteria: Every Level, Explained and Tested",
   description:
     "Every WCAG 2.0, 2.1 and 2.2 success criterion: what it says, its level, how to check it by hand, and whether an automated accessibility test can check it.",
   path: "/wcag",

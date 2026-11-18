@@ -6,7 +6,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Breadcrumbs } from "@/components/JsonLd";
 import { CRITERION_PAGES, criterionPage, shorten } from "@/lib/content";
-import { pageMeta } from "@/lib/meta";
+import { firstFit, pageMeta } from "@/lib/meta";
 
 export const dynamicParams = false;
 
@@ -18,7 +18,14 @@ export async function generateMetadata({ params }: PageProps<"/wcag/[criterion]"
   const c = criterionPage((await params).criterion);
   if (!c) return {};
   return pageMeta({
-    title: `WCAG ${c.num} ${c.name} (Level ${c.level}): Meaning and How to Test`,
+    title: firstFit(
+      `WCAG ${c.num} ${c.name} (Level ${c.level}): Meaning and How to Test`,
+      `WCAG ${c.num} ${c.name} (Level ${c.level}): How to Test`,
+      `WCAG ${c.num} ${c.name}: Meaning and How to Test`,
+      `WCAG ${c.num} ${c.name} (Level ${c.level})`,
+      `WCAG ${c.num} ${c.name}`,
+      `WCAG ${c.num} ${c.name.replace(/ \(.*\)$/, "")}`, // "(Prerecorded)" etc.
+    ),
     description: shorten(
       `${c.obsolete ? "Removed in WCAG 2.2. " : ""}WCAG ${c.num} ${c.name}, Level ${c.level}: what it requires, how to check it by hand, and ${c.rules.length ? "which parts an automated test can catch" : "why an automated test can’t check it"}.`,
     ),

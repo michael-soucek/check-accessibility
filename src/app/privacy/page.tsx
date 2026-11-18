@@ -13,7 +13,7 @@ const UPDATED = "2026-11-17";
 export const metadata = pageMeta({
   title: "Privacy Policy",
   description:
-    "What checkaccessibility.org collects (no account needed to scan), why, where it is stored, how long it is kept, which services are involved, and how to delete your account.",
+    "What checkaccessibility.org and its browser extension collect, why, where it is stored, how long it is kept, and how to delete it.",
   path: "/privacy",
 });
 

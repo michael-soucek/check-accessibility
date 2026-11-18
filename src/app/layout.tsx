@@ -10,7 +10,7 @@ import "@/styles/site.css";
 
 const HOME_TITLE = "Free WCAG Accessibility Checker for Websites & PDFs";
 const HOME_DESCRIPTION =
-  "Free accessibility checker: test any public web page against WCAG 2.2 AA (or 2.0/2.1, Level A–AAA). See problems outlined on screenshots, with plain-English fixes. No sign-up.";
+  "Free WCAG 2.2 accessibility checker for any web page or PDF. See each problem outlined on a screenshot, with a plain-English fix. No sign-up.";
 
 // The defaults are the home page's; other pages set their own with pageMeta().
 export const metadata: Metadata = {

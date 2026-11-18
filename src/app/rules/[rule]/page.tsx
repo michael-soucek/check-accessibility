@@ -5,7 +5,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Breadcrumbs } from "@/components/JsonLd";
 import { RULE_PAGES, rulePage, shorten } from "@/lib/content";
-import { pageMeta } from "@/lib/meta";
+import { firstFit, pageMeta } from "@/lib/meta";
 
 export const dynamicParams = false; // only the rules we have guides for
 
@@ -17,7 +17,8 @@ export async function generateMetadata({ params }: PageProps<"/rules/[rule]">): 
   const r = rulePage((await params).rule);
   if (!r) return {};
   return pageMeta({
-    title: `How to Fix “${r.id}”: ${r.title}`,
+    // The rule id is what people search for (it's what axe and Lighthouse print).
+    title: firstFit(`How to Fix “${r.id}”: ${r.title}`, `How to Fix the “${r.id}” Accessibility Error`, `How to Fix “${r.id}” (axe-core)`, `Fix “${r.id}”`),
     description: shorten(`${r.guide.why} How to fix it: ${r.guide.fix}`),
     path: `/rules/${r.id}`,
     absolute: true,

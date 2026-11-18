@@ -11,7 +11,7 @@ const UPDATED = "2026-11-16";
 export const metadata = pageMeta({
   title: "Terms of Use",
   description:
-    "The terms for using checkaccessibility.org: automated results are not legal advice or a certification, scan only sites you're allowed to test, no warranty, limits of liability, and how site owners can ask us to stop scanning.",
+    "Terms for checkaccessibility.org: results are not legal advice or certification, scan only sites you may test, and site owners can ask us to stop.",
   path: "/terms",
 });
 
