@@ -67,6 +67,14 @@ export default async function CriterionPage({ params }: PageProps<"/wcag/[criter
         </li>
       </ul>
 
+      {c.num === "3.1.6" && (
+        <p className="note">
+          Looking for how to say “WCAG”? Most people say “wuh-kag”; others spell out W-C-A-G.{" "}
+          <Link href="/wcag#how-to-pronounce-wcag">More about WCAG</Link>. This page is about the success criterion
+          named Pronunciation.
+        </p>
+      )}
+
       <h2>What WCAG says</h2>
       <blockquote cite={c.understandingUrl}>
         <p>

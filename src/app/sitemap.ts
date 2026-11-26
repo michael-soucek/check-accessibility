@@ -9,16 +9,21 @@ import { SITE_INFO_PAGES, SITE_URL } from "@/lib/site";
 
 const UPDATED = "2026-11-13"; // tools, fix guides, WCAG pages, methodology
 const INFO_UPDATED = "2026-11-16"; // about, privacy, contact, terms
+const GUIDES_UPDATED = "2026-11-26"; // fix guides rewritten as full articles; WCAG index FAQ; 3.1.6 pointer
 
 const PAGES: { path: string; priority: number; lastModified: string }[] = [
   { path: "/", priority: 1, lastModified: UPDATED },
   { path: "/pdf", priority: 0.9, lastModified: UPDATED },
   { path: "/contrast-checker", priority: 0.9, lastModified: UPDATED },
-  { path: "/rules", priority: 0.7, lastModified: UPDATED },
-  { path: "/wcag", priority: 0.7, lastModified: UPDATED },
+  { path: "/rules", priority: 0.7, lastModified: GUIDES_UPDATED },
+  { path: "/wcag", priority: 0.7, lastModified: GUIDES_UPDATED },
   { path: "/methodology", priority: 0.5, lastModified: UPDATED },
-  ...RULE_PAGES.map((r) => ({ path: `/rules/${r.id}`, priority: 0.6, lastModified: UPDATED })),
-  ...CRITERION_PAGES.map((c) => ({ path: `/wcag/${c.slug}`, priority: 0.6, lastModified: UPDATED })),
+  ...RULE_PAGES.map((r) => ({ path: `/rules/${r.id}`, priority: 0.6, lastModified: GUIDES_UPDATED })),
+  ...CRITERION_PAGES.map((c) => ({
+    path: `/wcag/${c.slug}`,
+    priority: 0.6,
+    lastModified: c.num === "3.1.6" || c.rules.some((r) => r.hasPage) ? GUIDES_UPDATED : UPDATED,
+  })),
   ...SITE_INFO_PAGES.map((p) => ({ path: p.path, priority: 0.3, lastModified: INFO_UPDATED })),
 ];
 

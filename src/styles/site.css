@@ -132,4 +132,6 @@ input[type="radio"], input[type="checkbox"] { width: 20px; height: 20px; accent-
 /* The progress screen fills the window, so the footer starts below it. When the
    report replaces the progress box, nothing visible moves (no layout shift). */
 .progress-screen { min-height: 100vh; }
+.faq h3 { margin-top: 18px; }
+.faq p { margin-top: 4px; }
 .explainer :not(pre) > code { overflow-wrap: anywhere; } /* long inline snippets wrap on phones */
