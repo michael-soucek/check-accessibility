@@ -16,7 +16,7 @@
 import { randomUUID } from "node:crypto";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { runScan, ScanError, type ScanOptions, type ScanReport } from "@/lib/runScan";
+import { imageSize, runScan, ScanError, type ScanOptions, type ScanReport } from "@/lib/runScan";
 import { KEEP_DAYS, KEEP_DAYS_SIGNED_IN } from "@/lib/retention"; // deleted after this, so the disk never fills up
 import { statements } from "./db";
 
@@ -233,9 +233,21 @@ async function cleanUp() {
 /** Read a finished report from disk. */
 export async function readReport(id: string): Promise<ScanReport | null> {
   if (!/^[0-9a-f-]{36}$/.test(id)) return null; // ids are UUIDs; refuse anything else
+  let report: ScanReport;
   try {
-    return JSON.parse(await readFile(path.join(SCANS_DIR, id, "report.json"), "utf8"));
+    report = JSON.parse(await readFile(path.join(SCANS_DIR, id, "report.json"), "utf8"));
   } catch {
     return null;
   }
+  // Reports saved before screenshots carried their size: read it from the PNG,
+  // so the page reserves each image's space and nothing jumps while they load.
+  const missing = report.issues
+    .flatMap((i) => i.instances)
+    .filter((inst) => inst.screenshotSize === undefined && /^shots\/[\w.-]+\.png$/.test(inst.screenshot ?? ""));
+  await Promise.all(
+    missing.map(async (inst) => {
+      inst.screenshotSize = await imageSize(path.join(SCANS_DIR, id, inst.screenshot!));
+    }),
+  );
+  return report;
 }

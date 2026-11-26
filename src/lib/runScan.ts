@@ -5,13 +5,14 @@
 import { chromium, type Page } from "playwright";
 import { AxeBuilder } from "@axe-core/playwright";
 import type { NodeResult, Result } from "axe-core";
-import { mkdir } from "node:fs/promises";
+import { mkdir, open } from "node:fs/promises";
 import path from "node:path";
 import { fixFor, type FixGuide } from "./fixes";
 import { asImpact, score, type Score, type ScoredRule } from "./score";
 import { contrastRatio, parseHex, suggestForeground } from "./contrast";
 import { assertPublicHost } from "./safeUrl";
 import { SCANNER_UA_SUFFIX } from "./site";
+import { pngSize, type ImageSize } from "./pngSize";
 import {
   criteriaInScope,
   criterion,
@@ -70,6 +71,8 @@ export type Instance = {
   reasons: Reasons; // axe's specific explanation for THIS element
   location: Location | null;
   screenshot: string | null; // file name of the highlighted crop
+  /** The crop's pixel size, so the report can reserve its space (missing in reports saved before 2026-11-26). */
+  screenshotSize?: ImageSize | null;
   contrast: ContrastDetail | null;
 };
 
@@ -199,6 +202,22 @@ async function locate(page: Page, selector: string): Promise<Location | null> {
       "";
     return { region, nearestHeading: nearestHeading || null, text: own.slice(0, 80) || null };
   }, selector);
+}
+
+/** A PNG file's width and height, from its first 24 bytes (null if unreadable). */
+export async function imageSize(file: string): Promise<ImageSize | null> {
+  try {
+    const f = await open(file);
+    try {
+      const head = new Uint8Array(24);
+      await f.read(head, 0, 24, 0);
+      return pngSize(head);
+    } finally {
+      await f.close();
+    }
+  } catch {
+    return null;
+  }
 }
 
 // Scroll the element into view, draw a red outline round it, crop a
@@ -395,6 +414,7 @@ export async function runScan(
 
         let location: Location | null = null;
         let screenshot: string | null = null;
+        let screenshotSize: ImageSize | null = null;
         if (simple) {
           location = await locate(page, selector).catch(() => null);
           if (i < SHOTS_PER_RULE && shotsTaken < MAX_SHOTS) {
@@ -402,6 +422,7 @@ export async function runScan(
             const ok = await highlightShot(page, selector, path.join(shotsDir, name)).catch(() => false);
             if (ok) {
               screenshot = `shots/${name}`;
+              screenshotSize = await imageSize(path.join(shotsDir, name));
               shotsTaken++;
             }
           }
@@ -413,6 +434,7 @@ export async function runScan(
           reasons: reasonsFrom(node),
           location,
           screenshot,
+          screenshotSize,
           contrast: v.id.startsWith("color-contrast") ? contrastFrom(node) : null,
         });
       }

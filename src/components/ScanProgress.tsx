@@ -50,32 +50,36 @@ export function ScanProgress({ id, url }: { id: string; url: string }) {
 
   if (state.status === "error") {
     return (
-      <div className="scan-error" role="alert">
-        <h1>We couldn’t scan this page</h1>
-        <p className="scanning-url">{url}</p>
-        <p>{state.error}</p>
-        <p>
-          <Link href="/">Try another address</Link>
-        </p>
+      <div className="progress-screen">
+        <div className="scan-error" role="alert">
+          <h1>We couldn’t scan this page</h1>
+          <p className="scanning-url">{url}</p>
+          <p>{state.error}</p>
+          <p>
+            <Link href="/">Try another address</Link>
+          </p>
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="progress-box">
-      <h1>Checking accessibility</h1>
-      <p className="scanning-url">{url}</p>
-      <div className="bar" aria-hidden="true">
-        <span />
+    <div className="progress-screen">
+      <div className="progress-box">
+        <h1>Checking accessibility</h1>
+        <p className="scanning-url">{url}</p>
+        <div className="bar" aria-hidden="true">
+          <span />
+        </div>
+        <p role="status">
+          {state.status === "queued" && state.position > 1
+            ? `Waiting in line: ${state.position - 1} scan${state.position === 2 ? "" : "s"} ahead of yours.`
+            : state.status === "done"
+              ? "Finished. Loading your report."
+              : `${state.progress}…`}
+        </p>
+        <p className="hint">This usually takes 10 to 30 seconds. You can leave this page open.</p>
       </div>
-      <p role="status">
-        {state.status === "queued" && state.position > 1
-          ? `Waiting in line: ${state.position - 1} scan${state.position === 2 ? "" : "s"} ahead of yours.`
-          : state.status === "done"
-            ? "Finished. Loading your report."
-            : `${state.progress}…`}
-      </p>
-      <p className="hint">This usually takes 10 to 30 seconds. You can leave this page open.</p>
     </div>
   );
 }

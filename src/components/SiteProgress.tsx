@@ -52,13 +52,15 @@ export function SiteProgress({ id, url }: { id: string; url: string }) {
 
   if (s.status === "error") {
     return (
-      <div className="scan-error" role="alert">
-        <h1>We couldn’t scan this site</h1>
-        <p className="scanning-url">{url}</p>
-        <p>{s.error}</p>
-        <p>
-          <Link href="/">Try another address</Link>
-        </p>
+      <div className="progress-screen">
+        <div className="scan-error" role="alert">
+          <h1>We couldn’t scan this site</h1>
+          <p className="scanning-url">{url}</p>
+          <p>{s.error}</p>
+          <p>
+            <Link href="/">Try another address</Link>
+          </p>
+        </div>
       </div>
     );
   }
@@ -71,22 +73,25 @@ export function SiteProgress({ id, url }: { id: string; url: string }) {
         : `${s.pagesFinished} of ${s.pagesTotal} pages checked…`;
 
   return (
-    <div className="progress-box">
-      <h1>Checking the site</h1>
-      <p className="scanning-url">{url}</p>
-      {s.pagesTotal === null ? (
-        <div className="bar" aria-hidden="true">
-          <span />
-        </div>
-      ) : (
-        <progress className="site-progress" max={s.pagesTotal} value={s.pagesFinished} aria-label="Pages checked" />
-      )}
-      <p role="status">{message}</p>
-      {s.current && <p className="hint scanning-url">Now checking: {s.current}</p>}
-      <p className="hint">
-        A site scan checks up to 10 pages, one at a time, so it usually takes 2 to 5 minutes. You can leave this page
-        open, or bookmark it and come back.
-      </p>
+    <div className="progress-screen">
+      <div className="progress-box">
+        <h1>Checking the site</h1>
+        <p className="scanning-url">{url}</p>
+        {s.pagesTotal === null ? (
+          <div className="bar" aria-hidden="true">
+            <span />
+          </div>
+        ) : (
+          <progress className="site-progress" max={s.pagesTotal} value={s.pagesFinished} aria-label="Pages checked" />
+        )}
+        <p role="status">{message}</p>
+        {/* Always there (a blank line until the first page starts), so the text below doesn't move. */}
+        <p className="hint scanning-url">{s.current ? `Now checking: ${s.current}` : "\u00a0"}</p>
+        <p className="hint">
+          A site scan checks up to 10 pages, one at a time, so it usually takes 2 to 5 minutes. You can leave this page
+          open, or bookmark it and come back.
+        </p>
+      </div>
     </div>
   );
 }

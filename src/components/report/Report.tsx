@@ -57,6 +57,9 @@ function InstanceItem({ inst, n, imageBase }: { inst: Instance; n: number; image
         <img
           src={imageBase + inst.screenshot}
           alt="Screenshot of the page with this element outlined in red"
+          // The real size lets the browser keep the space free while the image loads (no layout shift).
+          width={inst.screenshotSize?.width}
+          height={inst.screenshotSize?.height}
           loading="lazy"
         />
       )}
@@ -352,7 +355,8 @@ export function Report({ report: r, imageBase = "" }: { report: ScanReport; imag
         </div>
       )}
 
-      <div className="table-wrap">
+      {/* Scrolls sideways on narrow phones, so keyboard users must be able to reach it. */}
+      <div className="table-wrap" tabIndex={0} role="region" aria-label="Success criteria by level and result">
         <table>
           <caption>Success criteria by level and result</caption>
           <thead>

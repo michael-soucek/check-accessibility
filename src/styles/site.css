@@ -126,3 +126,6 @@ input[type="radio"], input[type="checkbox"] { width: 20px; height: 20px; accent-
 .tool td.pass { font-weight: 700; }
 .tool td.fail { font-weight: 700; color: var(--critical); }
 .linklike { font: inherit; color: var(--link); background: none; border: 0; padding: 4px 0; text-decoration: underline; cursor: pointer; min-height: 24px; }
+/* The progress screen fills the window, so the footer starts below it. When the
+   report replaces the progress box, nothing visible moves (no layout shift). */
+.progress-screen { min-height: 100vh; }
