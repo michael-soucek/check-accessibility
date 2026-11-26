@@ -661,3 +661,62 @@ all work. The scanner already said so in its "bot protection" error.
 - **The real build's permissions are tested** (`tests/permissions.test.ts`): no host permissions in
   the manifest, and without an icon click the panel refuses to read the page and explains why.
   Chrome's own pages give their own explanation.
+
+## Fix guides as full articles, "how to pronounce WCAG", layout shift (2026-11-26)
+
+Prompted by Search Console (people paste error messages into Google, and /rules pages already rank
+for some) and Cloudflare (10% of loads on report pages had a "poor" layout shift score).
+
+**1. Fix guide pages: 37 short guides became 72 full articles.**
+- **Built:** `src/data/ruleArticles/` (one file per topic: buttons, images and forms, structure,
+  ARIA, targets/media/tables). Each article has: the message as Lighthouse prints it, what it means,
+  who it affects, how to find it, step-by-step fix, before/after code, common mistakes, related
+  guides. The page `/rules/<id>` shows the article; the scan report still uses the short guides in
+  `fixes.ts`, so the report and the extension stay small.
+- **35 new rule pages**, for rules the scanner already ran but had no guide for: heading-order,
+  the landmark rules, bypass, skip-link, page-has-heading-one, aria-roles, aria-prohibited-attr,
+  aria-conditional-attr, aria-allowed-role, aria-deprecated-role, aria-hidden-body, the ARIA
+  dialog/tooltip/progressbar/toggle name rules, input-button-name, image-redundant-alt, object-alt,
+  label-content-name-mismatch, form-field-multiple-labels, summary-name, dlitem, tabindex,
+  accesskeys, meta-refresh, frame-title-unique, empty-table-header. Each also got a short guide in
+  `fixes.ts`, so reports now explain them too.
+- **Headings use the exact Lighthouse wording** ("Buttons do not have an accessible name"), copied
+  from Lighthouse's own English message file, because that is what people paste. A box shows the
+  axe wording too. Exceptions: aria-required-children and nested-interactive keep axe's wording
+  as the heading, because those pages already rank for it. Alternative: axe's wording everywhere.
+  Not done: Lighthouse/PageSpeed is where most site owners see these messages.
+- **Accuracy:** every claim about what a rule flags was checked against the axe-core 4.14.0 code
+  we run (some surprises, now written down: the `label` rule accepts a placeholder; a button inside
+  a link is not "nested-interactive"; duplicate-id-aria and video-caption are only ever "needs
+  review"; landmark-complementary-is-top-level is deprecated, so it has no page). Every before/after
+  example was run through axe: the "before" fails, the "after" passes (CSS-only examples excepted).
+  Lighthouse 12 removed the old "Tap targets are not sized appropriately" check (48 px); the
+  target-size page explains the difference from WCAG's 24 px.
+- **Tests:** every rule page has an article, titles fit in 60 characters and are unique,
+  descriptions are under 160, related links point at real pages.
+
+**2. "How do you pronounce WCAG?"** Searchers landed on 3.1.6 Pronunciation (a criterion about
+words in your content). The `/wcag` page now has a short "About WCAG" section: pronunciation
+("wuh-kag", or the letters spelled out; both are common, and we found no official W3C
+pronunciation), what it stands for, and the current version (2.2, 5 October 2023, updated
+December 2024; 3.0 is a working draft, checked on w3.org on 2026-11-26), with FAQPage data. The
+3.1.6 page answers in one line and links there. Alternative: a separate page. Not done: three
+short answers fit the WCAG overview, and a new thin page would compete with it.
+
+**3. Layout shift.** Measured with a PerformanceObserver in headless Chrome on a local production
+build, at 390 and 1280 px. Two causes found and fixed:
+- **The progress box was short, so the footer showed under it.** When the report replaced the box,
+  the footer jumped out of view: 0.26 (phone) and 0.24 (desktop), the "poor" range. Fix: the
+  progress screen is at least as tall as the window, so the footer starts below it. After: 0.
+- **Screenshots in the report had no size**, so each one pushed the text below it down as it
+  loaded (seen when opening a report at a problem, e.g. from a site report's links: 0.25). Fix:
+  each `<img>` gets its real width and height, read from the PNG header (saved with new scans,
+  read from the file for old ones). After: 0.
+- Plain page loads (home, methodology, finished reports, site report) measured 0 before and
+  after. We couldn't reproduce Cloudflare's exact "#main 0.8" locally; it is most likely the
+  progress-to-report swap plus image loading on slow phones. Check Cloudflare again in a week.
+- Also: the summary table on a report scrolls sideways on phones, so it's now a focusable,
+  labelled region (axe's scrollable-region-focusable rule found it on our own report page).
+
+**Housekeeping:** `.gitignore` said `data/`, which also hid `src/data/`, so `manualTests.ts` was
+never committed (deploys worked because rsync copies the folder). It now ignores only `/data/`.
