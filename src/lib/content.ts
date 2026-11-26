@@ -8,6 +8,7 @@ import { FIXES, type FixGuide } from "./fixes";
 import { AXE_RULES, CRITERIA, criteriaInScope, automatableCriteria, type Criterion } from "./wcag";
 import { criterionSlug } from "./slugs";
 import { MANUAL_TESTS, type ManualTest } from "../data/manualTests";
+import { RULE_ARTICLES, type RuleArticle } from "../data/ruleArticles";
 
 // Friendly names for axe's rule categories (its "cat.*" tags).
 const CATEGORY_NAME: Record<string, string> = {
@@ -22,6 +23,8 @@ const CATEGORY_NAME: Record<string, string> = {
   keyboard: "Keyboard",
   tables: "Tables",
   parsing: "IDs and markup",
+  semantics: "Headings and landmarks",
+  "time-and-media": "Time and media",
 };
 
 export type RulePage = {
@@ -32,6 +35,8 @@ export type RulePage = {
   category: string;
   bestPractice: boolean;
   guide: FixGuide;
+  /** The long form for the page (what the message means, how to find and fix it). */
+  article?: RuleArticle;
   criteria: CriterionPage[];
 };
 
@@ -73,6 +78,7 @@ export const RULE_PAGES: RulePage[] = Object.entries(FIXES)
       category: CATEGORY_NAME[cat] ?? "Other",
       bestPractice: info.bestPractice,
       guide,
+      article: RULE_ARTICLES[id],
       criteria: info.criteria.map((n) => byNum.get(n)).filter((c): c is CriterionPage => Boolean(c)),
     };
   });

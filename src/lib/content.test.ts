@@ -3,11 +3,31 @@ import { CRITERION_PAGES, RULE_PAGES, coverageNumbers, criterionPage, rulePage, 
 import { FIXES } from "./fixes";
 import { criterionSlugFromUrl } from "./slugs";
 import { contrastRatio, parseHex } from "./contrast";
+import { RULE_ARTICLES } from "../data/ruleArticles";
+import { TITLE_MAX } from "./meta";
 
 describe("explainer page data", () => {
   it("has one rule page per fix guide, and every one is a rule the scanner runs", () => {
     expect(RULE_PAGES.map((r) => r.id).sort()).toEqual(Object.keys(FIXES).sort());
     for (const r of RULE_PAGES) expect(r.title).toBeTruthy();
+  });
+
+  it("gives every rule page a full article that fits search results", () => {
+    expect(Object.keys(RULE_ARTICLES).sort()).toEqual(RULE_PAGES.map((r) => r.id).sort());
+    for (const r of RULE_PAGES) {
+      const a = r.article!;
+      expect(a.title.length, r.id).toBeLessThanOrEqual(TITLE_MAX);
+      expect(a.description.length, r.id).toBeLessThan(160);
+      expect(a.h1, r.id).toBeTruthy();
+      for (const part of [a.meaning, a.who, a.find, a.steps]) expect(part.length, r.id).toBeGreaterThan(0);
+      expect(a.examples.length, r.id).toBeGreaterThan(0);
+      for (const id of a.related ?? []) {
+        expect(rulePage(id), `${r.id} links to ${id}`).toBeDefined();
+        expect(id).not.toBe(r.id);
+      }
+    }
+    // Titles are unique, so no two pages compete for the same search.
+    expect(new Set(RULE_PAGES.map((r) => r.article!.title)).size).toBe(RULE_PAGES.length);
   });
 
   it("has one page per WCAG criterion with a unique slug", () => {

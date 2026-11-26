@@ -126,6 +126,10 @@ input[type="radio"], input[type="checkbox"] { width: 20px; height: 20px; accent-
 .tool td.pass { font-weight: 700; }
 .tool td.fail { font-weight: 700; color: var(--critical); }
 .linklike { font: inherit; color: var(--link); background: none; border: 0; padding: 4px 0; text-decoration: underline; cursor: pointer; min-height: 24px; }
+.explainer h4 { font-size: 1rem; margin: 12px 0 4px; }
+.messages { margin: 8px 0 12px; padding: 4px 16px 12px; border-left: 4px solid var(--ink); background: var(--soft); }
+.messages dd { overflow-wrap: anywhere; }
 /* The progress screen fills the window, so the footer starts below it. When the
    report replaces the progress box, nothing visible moves (no layout shift). */
 .progress-screen { min-height: 100vh; }
+.explainer :not(pre) > code { overflow-wrap: anywhere; } /* long inline snippets wrap on phones */
