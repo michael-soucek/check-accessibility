@@ -1,20 +1,33 @@
 /* Styles for the accessibility report (website and CLI). */
 
-.report h1 { font-size: 1.6rem; margin: 0 0 4px; }
-.report h2 { font-size: 1.4rem; margin: 36px 0 8px; }
+.report { max-width: 980px; }
+.report h1 { font-size: clamp(1.7rem, 3.5vw, 2.3rem); margin: 0 0 8px; }
+.report h2 { font-size: 1.45rem; margin: 44px 0 12px; }
 .report h3 { font-size: 1.2rem; margin: 24px 0 6px; }
-.report h4 { font-size: 1rem; margin: 18px 0 4px; }
+.report h4 { font-size: 1.02rem; margin: 20px 0 6px; }
 .report h5 { font-size: .95rem; margin: 0 0 6px; }
-.report-head { border-bottom: 1px solid var(--line); padding-bottom: 16px; overflow-wrap: anywhere; }
+.report-head {
+  background: var(--soft); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 22px 24px; overflow-wrap: anywhere;
+}
+.report-head p { margin: 4px 0; }
 .muted, .meta { color: var(--muted); }
-.verdict { font-size: 1.15rem; font-weight: 600; border: 2px solid var(--ink); padding: 14px 16px; }
-.verdict.fails { border-color: var(--critical); }
-.warnings { border: 2px solid var(--serious); padding: 10px 16px; }
+
+.verdict {
+  font-size: 1.15rem; font-weight: 700; margin: 12px 0;
+  border: 1px solid var(--line); border-left: 6px solid var(--ink); border-radius: var(--radius);
+  background: var(--bg); padding: 16px 20px;
+}
+.verdict.fails { border-left-color: var(--critical); background: #fdf1f3; color: var(--ink); }
+.warnings { border: 1px solid var(--line); border-left: 6px solid var(--serious); border-radius: var(--radius); padding: 12px 20px; background: #fdf5ee; }
 .warnings ul { margin: 4px 0; }
-.report table { border-collapse: collapse; width: 100%; margin: 12px 0; font-size: .92rem; }
-.report caption { text-align: left; font-weight: 700; padding: 4px 0; }
-.report th, .report td { border: 1px solid var(--line); padding: 6px 8px; text-align: left; vertical-align: top; }
-.report thead th { background: var(--soft); }
+
+.report table { border-collapse: separate; border-spacing: 0; width: 100%; margin: 12px 0; font-size: .92rem; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+.report caption { text-align: left; font-weight: 700; padding: 4px 0 8px; }
+.report th, .report td { border-bottom: 1px solid var(--line); border-right: 1px solid var(--line); padding: 8px 10px; text-align: left; vertical-align: top; }
+.report tr > :last-child { border-right: 0; }
+.report tbody tr:last-child > * { border-bottom: 0; }
+.report thead th { background: var(--soft); font-weight: 700; }
 .criteria th[scope=row] { font-weight: 600; width: 45%; }
 .sc-summary { display: block; font-weight: 400; color: var(--muted); font-size: .88em; margin-top: 2px; }
 .st-fail .status { font-weight: 700; color: var(--critical); }
@@ -22,35 +35,51 @@
 .criteria-list { margin: 4px 0; padding-left: 20px; font-weight: 600; }
 .bp { font-weight: 600; color: var(--muted); }
 .table-wrap { overflow-x: auto; }
-.score { margin: 20px 0; }
-.score-value { font-size: 1.1rem; margin: 4px 0; }
-.score-value strong { font-size: 2.6rem; line-height: 1; margin-right: 4px; }
+
+/* Score: a big number in a card */
+.score {
+  margin: 20px 0; padding: 22px 24px; border: 1px solid var(--line); border-radius: var(--radius);
+  background: var(--bg); box-shadow: var(--shadow);
+}
+.score h2 { margin-top: 0; }
+.score-value { font-size: 1.1rem; margin: 4px 0 8px; color: var(--muted); }
+.score-value strong { font-size: 4rem; line-height: 1; margin-right: 6px; color: var(--ink); letter-spacing: -0.03em; }
 .wins { padding-left: 1.4em; }
-.wins li { margin: 4px 0; }
-.note { background: var(--soft); padding: 12px 14px; border-left: 4px solid var(--muted); }
-.issue { border: 1px solid var(--line); border-left-width: 8px; padding: 18px; margin: 24px 0; }
-.issue h3 { margin-top: 0; }
+.wins li { margin: 6px 0; }
+.note { background: var(--tint); padding: 14px 18px; border-left: 4px solid var(--accent); border-radius: 0 var(--radius) var(--radius) 0; }
+
+/* Problems: one card each, coloured edge by severity */
+.issue {
+  border: 1px solid var(--line); border-left-width: 6px; border-radius: var(--radius);
+  padding: 22px 24px; margin: 24px 0; background: var(--bg); box-shadow: var(--shadow);
+}
+.issue h3 { margin-top: 0; font-size: 1.3rem; }
 .impact-critical { border-left-color: var(--critical); }
 .impact-serious { border-left-color: var(--serious); }
 .impact-moderate { border-left-color: var(--moderate); }
 .impact-minor { border-left-color: var(--minor); }
 .impact { font-weight: 700; }
-.label { font-weight: 700; margin: 10px 0 2px; }
+.impact-critical .impact { color: var(--critical); }
+.impact-serious .impact { color: var(--serious); }
+.impact-moderate .impact { color: var(--moderate); }
+.impact-minor .impact { color: var(--minor); }
+.label { font-weight: 700; margin: 12px 0 2px; }
 .instances { padding-left: 0; list-style: none; }
-.instance { border-top: 1px solid var(--line); padding: 14px 0; }
-.instance img { display: block; max-width: 100%; height: auto; border: 1px solid var(--line); margin: 8px 0; }
-.example { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+.instance { border-top: 1px solid var(--line); padding: 16px 0; }
+.instance img { display: block; max-width: 100%; height: auto; border: 1px solid var(--line); border-radius: 6px; margin: 8px 0; }
+.example { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
 .swatches { list-style: none; padding: 0; margin: 6px 0; }
 .swatches li { margin: 4px 0; }
-.chip { display: inline-block; width: 1.1em; height: 1.1em; vertical-align: -0.2em; border: 1px solid #767676; }
+.chip { display: inline-block; width: 1.1em; height: 1.1em; vertical-align: -0.2em; border: 1px solid #767676; border-radius: 3px; }
 .reasons { margin: 2px 0 8px; }
-.report details summary { cursor: pointer; color: var(--link); text-decoration: underline; margin: 8px 0; }
+.report details summary { cursor: pointer; color: var(--link); text-decoration: underline; margin: 8px 0; font-weight: 600; }
 
 /* PDF report */
 .small { font-size: .9rem; }
-.pdf-check.st-pass, .pdf-check.st-not-applicable { border-left-color: var(--line); }
+.pdf-check.st-pass, .pdf-check.st-not-applicable { border-left-color: var(--line-strong); }
 .pdf-check.st-review, .pdf-check.st-blocked { border-left-color: var(--serious); }
 .pdf-status { margin: 0 0 6px; }
 .st-fail .pdf-status strong { color: var(--critical); }
 .manual li { margin: 8px 0; }
 .reasons, .pdf-check p { overflow-wrap: anywhere; } /* long field names, file names */
+@media (max-width: 600px) { .report-head, .score, .issue { padding: 16px; } .score-value strong { font-size: 3.2rem; } }

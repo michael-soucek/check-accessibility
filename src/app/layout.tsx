@@ -4,6 +4,8 @@ import { SITE_INFO_PAGES, SITE_NAME, SITE_URL } from "@/lib/site";
 import { AccountLink } from "@/components/AccountLink";
 import { Analytics } from "@/components/Analytics";
 import { JsonLd } from "@/components/JsonLd";
+import "@fontsource-variable/atkinson-hyperlegible-next";
+import "@fontsource-variable/atkinson-hyperlegible-mono";
 import "@/styles/base.css";
 import "@/styles/report.css";
 import "@/styles/site.css";
@@ -56,7 +58,13 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <header className="site-header">
           <div className="inner">
             <Link href="/" className="brand">
-              {SITE_NAME}
+              <svg className="brand-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+                <rect width="32" height="32" rx="8" fill="#0d1321" />
+                <circle cx="14" cy="14" r="7.5" fill="none" stroke="#ffffff" strokeWidth="2.6" />
+                <path d="M19.5 19.5 25 25" stroke="#ffd23f" strokeWidth="3" strokeLinecap="round" />
+                <path d="m10.6 14.2 2.3 2.3 4.3-4.6" fill="none" stroke="#ffd23f" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+              <span className="brand-name">{SITE_NAME}</span>
             </Link>
             <nav aria-label="Main">
               <ul className="nav">
@@ -84,6 +92,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         </main>
         <footer className="site-footer">
           <div className="inner">
+            <p className="footer-brand">{SITE_NAME}</p>
             <nav aria-label="Footer">
               <ul className="footer-nav">
                 <li>
@@ -114,6 +123,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <p>
               Automated checks find many accessibility problems, but not all of them. A clean result here is a
               starting point, not a certificate of conformance.
+            </p>
+            <p>
+              Set in Atkinson Hyperlegible, a typeface the Braille Institute designed to be easier to read for
+              people with low vision.
             </p>
           </div>
         </footer>
