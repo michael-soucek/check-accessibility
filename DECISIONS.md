@@ -456,7 +456,7 @@ browser move over automatically). You can sign out, and delete your account.
 Files: `src/server/auth.ts`, `src/server/mail.ts`, `src/server/history.ts`, `src/app/signin`,
 `src/app/account`, `src/app/api/auth/*`, `src/app/api/checklist/[id]`.
 
-- **Choice: email links, no passwords** (the user's choice of three; passkeys and
+- **Choice: email links, no passwords** (chosen from three options; passkeys and
   email+password were the others). Nothing to leak or forget; the inbox is the key, as it
   already is for "forgot password" on most sites. Cost: needs an email-sending service and a
   domain we own (see "To switch it on").
@@ -486,7 +486,7 @@ Files: `src/server/auth.ts`, `src/server/mail.ts`, `src/server/history.ts`, `src
   Accessibility (WCAG 2.2 AAA + best practices): sign-in, check-email, verify and account pages
   all pass. 106 tests.
 
-**To switch it on for real** (the user's part, then mine): buy a domain; create a free Resend
+**To switch it on for real**: buy a domain; create a free Resend
 account; verify the domain in Resend (adds DNS records); put `RESEND_API_KEY` and
 `MAIL_FROM="Accessibility Checker <signin@domain>"` in the server's `.env`, change `DOMAIN`,
 point the domain's DNS at 147.224.161.139, and redeploy. Until then the live site says sign-in
@@ -494,8 +494,8 @@ isn't switched on yet; locally, `MAIL_LOG_LINKS=1 npm start` prints links to the
 
 ### Step 7b addendum: "Continue with Google" and "Continue with GitHub" (2026-11-09)
 
-- **Choice: add OAuth to our own sign-in, not switch to Supabase** (which the user's language
-  sites use). Why: those sites have no database of their own (Vercel), so Supabase gives them
+- **Choice: add OAuth to our own sign-in, not switch to Supabase** (which my other
+  projects use). Why: those sites have no database of their own (Vercel), so Supabase gives them
   one plus sign-in. Here accounts would then live on Supabase's servers and scans/checklists on
   ours, two systems to keep in sync. Same visitor experience, one system.
 - **Choice: Google and GitHub; not Apple** (needs a $99/year Apple developer account) for now.
